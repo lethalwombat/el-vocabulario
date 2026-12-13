@@ -1,0 +1,20 @@
+node_modules/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local database
+data/
+*.db
+*.db-shm
+*.db-wal
+.*-litestream/
+
+# Claude Code, personal files
+.claude/settings.local.json
+CLAUDE.local.md
+
+.DS_Store
