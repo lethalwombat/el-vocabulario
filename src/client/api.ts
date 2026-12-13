@@ -1,6 +1,7 @@
 import type {
   Mode,
   Question,
+  Settings,
   StatusFilter,
   Summary,
   WordsPage,
@@ -53,6 +54,19 @@ export async function fetchWords(options: {
   });
   const res = await request(`/api/words?${query}`);
   return (await res.json()) as WordsPage;
+}
+
+export async function fetchSettings(): Promise<Settings> {
+  const res = await request("/api/settings");
+  return (await res.json()) as Settings;
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await request("/api/settings", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(settings),
+  });
 }
 
 export type Result = { wordId: number; correct: boolean; today: string };

@@ -22,6 +22,22 @@ export type Question = {
   synonyms: Answer[];
 };
 
+export type Settings = {
+  /** Correct answers in a row before a word counts as learned. */
+  learnedAfter: number;
+  /** ... is typed in mixed mode. */
+  typedAfter: number;
+  /** ... is asked English to Spanish. */
+  reverseAfter: number;
+  /** Days until the next review after 1, 2, 3, ... correct in a row. */
+  gaps: number[];
+  acceptMissingAccent: boolean;
+  acceptMissingArticle: boolean;
+  acceptSynonyms: boolean;
+  typoRetry: boolean;
+  repeatMissed: boolean;
+};
+
 export type Summary = {
   due: number;
   words: number;

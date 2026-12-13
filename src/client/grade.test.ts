@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "../server/rules.ts";
 import type { Answer } from "../server/types.ts";
 import { grade } from "./grade.ts";
 
@@ -57,5 +58,29 @@ describe("grade", () => {
 
   it("does not treat a short wrong word as a typo", () => {
     expect(grade("la", { word: "de", article: null }, [])).toBe("wrong");
+  });
+
+  it.each([
+    ["acceptMissingAccent", "el arbol", "wrong"],
+    ["acceptMissingAccent", "árbol", "fix"],
+    ["acceptMissingAccent", "el árbal", "near"],
+    ["acceptMissingAccent", "el arbal", "wrong"],
+    ["acceptMissingArticle", "árbol", "wrong"],
+    ["acceptMissingArticle", "arbal", "wrong"],
+    ["acceptMissingArticle", "el arbol", "fix"],
+    ["acceptSynonyms", "el hogar", "wrong"],
+    ["typoRetry", "el arbal", "wrong"],
+  ] as const)("with %s off, grades %j as %s", (setting, typed, result) => {
+    const rules = { ...DEFAULT_SETTINGS, [setting]: false };
+
+    expect(grade(typed, tree, synonyms, rules)).toBe(result);
+  });
+
+  it("still allows a typo in a noun of both genders", () => {
+    const teacher: Answer = { word: "profesor", article: "either" };
+    const rules = { ...DEFAULT_SETTINGS, acceptMissingArticle: false };
+
+    expect(grade("el profesr", teacher, [], rules)).toBe("near");
+    expect(grade("profesr", teacher, [], rules)).toBe("wrong");
   });
 });

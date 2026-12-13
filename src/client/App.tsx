@@ -1,9 +1,10 @@
 import { useState, useSyncExternalStore } from "react";
-import { fetchSession, today } from "./api.ts";
+import { fetchSession, fetchSettings, today } from "./api.ts";
 import { Home } from "./Home.tsx";
 import { loadPrefs, type Prefs, savePrefs } from "./prefs.ts";
 import { Quiz } from "./Quiz.tsx";
 import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
+import { Settings } from "./Settings.tsx";
 import { Summary } from "./Summary.tsx";
 import { createSaver } from "./saver.ts";
 import { Words } from "./Words.tsx";
@@ -34,8 +35,11 @@ export function App() {
     try {
       // Unsaved answers would bring the same words straight back.
       await saver.flush();
-      const questions = await fetchSession(prefs);
-      if (questions.length) setRun(startRun(questions));
+      const [questions, settings] = await Promise.all([
+        fetchSession(prefs),
+        fetchSettings(),
+      ]);
+      if (questions.length) setRun(startRun(questions, settings));
       else {
         setRun(null);
         setProblem("Nothing to practise. Choose more levels.");
@@ -69,6 +73,8 @@ export function App() {
       )}
       {hash === "#/words" ? (
         <Words flush={saver.flush} />
+      ) : hash === "#/settings" ? (
+        <Settings flush={saver.flush} />
       ) : !run ? (
         <Home
           prefs={prefs}

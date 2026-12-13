@@ -2,7 +2,9 @@ import type { DatabaseSync } from "node:sqlite";
 import { type Context, Hono } from "hono";
 import { listWords } from "./list.ts";
 import { buildSession, recordAnswer, summary } from "./practice.ts";
-import type { Mode, StatusFilter } from "./types.ts";
+import { settingsError } from "./rules.ts";
+import { loadSettings, saveSettings } from "./settings.ts";
+import type { Mode, Settings, StatusFilter } from "./types.ts";
 import { LEVELS } from "./words.ts";
 
 const MAX_COUNT = 100;
@@ -25,6 +27,10 @@ function isDay(value: unknown): value is string {
 }
 
 const bad = (c: Context, error: string) => c.json({ error }, 400);
+
+// A JSON content type cannot be sent cross-site without a CORS preflight.
+const isJson = (c: Context) =>
+  c.req.header("content-type")?.startsWith("application/json");
 
 export function createApp(db: DatabaseSync) {
   const app = new Hono();
@@ -78,10 +84,7 @@ export function createApp(db: DatabaseSync) {
   });
 
   app.post("/api/answers", async (c) => {
-    // A JSON content type cannot be sent cross-site without a CORS preflight.
-    if (!c.req.header("content-type")?.startsWith("application/json")) {
-      return bad(c, "expected JSON");
-    }
+    if (!isJson(c)) return bad(c, "expected JSON");
     const body = await c.req.json().catch(() => null);
     const { wordId, correct, today } = (body ?? {}) as Record<string, unknown>;
     if (
@@ -95,6 +98,17 @@ export function createApp(db: DatabaseSync) {
     if (!recordAnswer(db, { wordId, correct, today })) {
       return c.json({ error: "unknown word" }, 404);
     }
+    return c.body(null, 204);
+  });
+
+  app.get("/api/settings", (c) => c.json(loadSettings(db)));
+
+  app.put("/api/settings", async (c) => {
+    if (!isJson(c)) return bad(c, "expected JSON");
+    const body = await c.req.json().catch(() => null);
+    const error = settingsError(body);
+    if (error) return bad(c, error);
+    saveSettings(db, body as Settings);
     return c.body(null, 204);
   });
 

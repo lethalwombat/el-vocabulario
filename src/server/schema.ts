@@ -31,5 +31,9 @@ export function createSchema(db: DatabaseSync): void {
       correct INTEGER NOT NULL,
       answered_on TEXT NOT NULL -- YYYY-MM-DD, as progress.due_on
     );
+    CREATE TABLE IF NOT EXISTS settings (
+      name TEXT PRIMARY KEY,
+      value TEXT NOT NULL -- JSON; a missing row means the default
+    ) WITHOUT ROWID;
   `);
 }
