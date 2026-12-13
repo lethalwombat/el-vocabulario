@@ -1,16 +1,23 @@
+import { goHome } from "./nav.ts";
+import { Problem } from "./Problem.tsx";
+import { Progress } from "./Progress.tsx";
 import type { Run } from "./run.ts";
+import { Leave, TopBar } from "./TopBar.tsx";
 
 type Props = {
   run: Run;
   onAgain: () => void;
-  onDone: () => void;
   starting: boolean;
   problem: string;
 };
 
-export function Summary({ run, onAgain, onDone, starting, problem }: Props) {
+export function Summary({ run, onAgain, starting, problem }: Props) {
   return (
-    <div className="screen">
+    <div className="screen summary">
+      <TopBar>
+        <Leave icon="close" label="Close" />
+        <Progress run={run} />
+      </TopBar>
       <div className="prompt">
         <h1 className="word">
           {run.marks.filter(Boolean).length} of {run.total}
@@ -35,7 +42,7 @@ export function Summary({ run, onAgain, onDone, starting, problem }: Props) {
         </section>
       )}
       <div className="spacer" />
-      {problem && <p role="alert">{problem}</p>}
+      {problem && <Problem message={problem} />}
       <button
         type="button"
         className="primary"
@@ -44,7 +51,7 @@ export function Summary({ run, onAgain, onDone, starting, problem }: Props) {
       >
         Practise {run.total} more
       </button>
-      <button type="button" onClick={onDone}>
+      <button type="button" className="secondary" onClick={goHome}>
         Done
       </button>
     </div>

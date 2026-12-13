@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Mode, Summary } from "../server/types.ts";
 import { fetchSummary } from "./api.ts";
 import { percent } from "./format.ts";
+import { Problem } from "./Problem.tsx";
 import { MAX_COUNT, PRESETS, type Prefs } from "./prefs.ts";
+import { TopBar } from "./TopBar.tsx";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 const MODES: [Mode, string][] = [
@@ -11,13 +13,22 @@ const MODES: [Mode, string][] = [
   ["typing", "Typing"],
 ];
 
-function heading(summary: Summary | null | undefined): string {
-  if (summary === undefined) return "Loading";
-  if (summary === null) return "Can’t reach the server";
+function heading(summary: Summary): string {
   if (summary.words === 0) return "No words yet";
   if (summary.due === 0) return "Learn new words";
   return `${summary.due} ${summary.due === 1 ? "word" : "words"} to review`;
 }
+
+function hintFor(summary: Summary): string {
+  if (summary.words === 0)
+    return "Import the word list with pnpm import-words.";
+  return summary.due === 0
+    ? "Nothing is due today."
+    : "New words from your levels fill any space left.";
+}
+
+/** The last figures, shown at once on return while new ones load. */
+let lastSummary: Summary | undefined;
 
 type Props = {
   prefs: Prefs;
@@ -37,16 +48,31 @@ export function Home({
   starting,
   problem,
 }: Props) {
-  const [summary, setSummary] = useState<Summary | null>();
+  const [summary, setSummary] = useState(lastSummary);
+  const [failed, setFailed] = useState(false);
   const [custom, setCustom] = useState(
     PRESETS.includes(prefs.count) ? "" : String(prefs.count),
   );
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setFailed(false);
     flush()
       .then(fetchSummary)
-      .then(setSummary, () => setSummary(null));
+      .then(
+        (next) => {
+          lastSummary = next;
+          setSummary(next);
+        },
+        () => setFailed(true),
+      );
   }, [flush]);
+
+  useEffect(load, [load]);
+
+  // What stands in for a figure or a line that has not arrived.
+  const waiting = !summary && !failed;
+  const figure = (value: string | undefined) =>
+    value ?? (waiting ? <span className="ph" /> : "–");
 
   function toggle(level: number) {
     const levels = prefs.levels.includes(level)
@@ -64,34 +90,34 @@ export function Home({
 
   return (
     <div className="screen">
-      <div className="heading">
+      <TopBar>
         <p className="brand">El Vocabulario</p>
         <nav>
           <a href="#/words">All words</a>
           <a href="#/settings">Settings</a>
         </nav>
-      </div>
+      </TopBar>
       <dl className="stats">
         <div>
           <dt>Attempts</dt>
-          <dd>{summary?.attempts.toLocaleString("en") ?? "–"}</dd>
+          <dd>{figure(summary?.attempts.toLocaleString("en"))}</dd>
         </div>
         <div>
           <dt>Correct</dt>
-          <dd>{percent(summary?.correct, summary?.attempts)}</dd>
+          <dd>
+            {figure(summary && percent(summary.correct, summary.attempts))}
+          </dd>
         </div>
         <div>
           <dt>Words learned</dt>
-          <dd>{summary?.learned.toLocaleString("en") ?? "–"}</dd>
+          <dd>{figure(summary?.learned.toLocaleString("en"))}</dd>
         </div>
       </dl>
       <div className="prompt">
-        <h1 className="word">{heading(summary)}</h1>
-        <p className="hint">
-          {summary?.words === 0
-            ? "Import the word list with pnpm import-words."
-            : "New words from your levels fill any space left."}
-        </p>
+        <h1 className="word headline" aria-busy={waiting}>
+          {summary ? heading(summary) : waiting && <span className="ph" />}
+        </h1>
+        <p className="hint">{summary ? hintFor(summary) : "\u00a0"}</p>
       </div>
       <div className="spacer" />
       <fieldset>
@@ -114,7 +140,7 @@ export function Home({
           {prefs.levels.length === 1
             ? "1 level, "
             : `${prefs.levels.length} levels, `}
-          {prefs.levels.length * 500} words
+          {(prefs.levels.length * 500).toLocaleString("en")} words
         </p>
       </fieldset>
       <fieldset>
@@ -160,7 +186,8 @@ export function Home({
           />
         </div>
       </fieldset>
-      {problem && <p role="alert">{problem}</p>}
+      {failed && <Problem message="Can’t reach the server." onRetry={load} />}
+      {problem && <Problem message={problem} />}
       <button
         type="button"
         className="primary"

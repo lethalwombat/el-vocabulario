@@ -34,14 +34,22 @@
   [data-enter="back"] .screen {
     animation: from-left 260ms var(--ease-out) backwards;
   }
-  [data-enter="up"] .screen {
+  [data-enter="up"] .screen:not(.summary),
+  [data-enter="up"] .summary > :not(.topbar) {
     animation: from-below 320ms var(--ease-out) backwards;
   }
   /* The progress bar stays put between questions. */
-  [data-enter="next"] .screen > :not(.top, .example) {
+  [data-enter="next"] .screen > :not(.topbar, .example) {
     animation: from-right 240ms var(--ease-out) backwards;
   }
-  .top .hint {
+  .turn,
+  input[role="switch"],
+  input[role="switch"]::before {
+    transition:
+      transform 200ms var(--ease-out),
+      background-color 200ms;
+  }
+  .topbar .hint {
     animation: fade 240ms;
   }
   .seg::after {

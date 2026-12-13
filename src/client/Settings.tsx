@@ -2,6 +2,8 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { DEFAULT_SETTINGS, MAX_STEPS, settingsError } from "../server/rules.ts";
 import type { Settings as Values } from "../server/types.ts";
 import { fetchSettings, saveSettings } from "./api.ts";
+import { Problem } from "./Problem.tsx";
+import { PageBar } from "./TopBar.tsx";
 
 type Threshold = "learnedAfter" | "typedAfter" | "reverseAfter";
 type Switch =
@@ -27,6 +29,8 @@ const SWITCHES: [Switch, string][] = [
 /** Numbers are kept as text, so that a field can be empty while typing. */
 type Draft = Pick<Values, Switch> &
   Record<Threshold, string> & { gaps: { key: number; days: string }[] };
+
+const PLACEHOLDERS = [1, 2, 3, 4, 5, 6, 7];
 
 let nextKey = 0;
 const step = (days: string) => ({ key: nextKey++, days });
@@ -68,10 +72,7 @@ export function Settings({ flush }: Props) {
     );
   }, []);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    load();
-  }, [load]);
+  useEffect(load, [load]);
 
   function change(next: Partial<Draft>) {
     if (!draft) return;
@@ -101,19 +102,17 @@ export function Settings({ flush }: Props) {
 
   return (
     <div className="screen">
-      <div className="heading">
-        <h1 className="title">Settings</h1>
-        <a href="#/">Back</a>
-      </div>
+      <PageBar title="Settings" />
       {failed && (
-        <>
-          <p role="alert">Couldn’t load the settings.</p>
-          <button type="button" onClick={load}>
-            Try again
-          </button>
-        </>
+        <Problem message="Couldn’t load the settings." onRetry={load} />
       )}
-      {!failed && !draft && <p className="hint">Loading</p>}
+      {!failed && !draft && (
+        <div className="settings-ph" aria-busy="true">
+          {PLACEHOLDERS.map((n) => (
+            <span key={n} className="ph" />
+          ))}
+        </div>
+      )}
       {draft && (
         <form className="settings" noValidate onSubmit={save}>
           <fieldset disabled={saving}>
@@ -158,6 +157,7 @@ export function Settings({ flush }: Props) {
                 />
                 <button
                   type="button"
+                  className="secondary"
                   aria-label={`Remove step ${i + 1}`}
                   disabled={draft.gaps.length === 1}
                   onClick={() =>
@@ -172,6 +172,7 @@ export function Settings({ flush }: Props) {
             ))}
             <button
               type="button"
+              className="secondary"
               disabled={draft.gaps.length >= MAX_STEPS}
               onClick={() =>
                 change({
@@ -189,13 +190,15 @@ export function Settings({ flush }: Props) {
                 <span>{name}</span>
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={draft[key]}
+                  aria-checked={draft[key]}
                   onChange={(e) => change({ [key]: e.target.checked })}
                 />
               </label>
             ))}
           </fieldset>
-          {problem && <p role="alert">{problem}</p>}
+          {problem && <Problem message={problem} />}
           <p className="hint" role="status">
             {saved && "Saved"}
           </p>
@@ -204,6 +207,7 @@ export function Settings({ flush }: Props) {
           </button>
           <button
             type="button"
+            className="secondary"
             disabled={saving}
             onClick={() => change(toDraft(DEFAULT_SETTINGS))}
           >

@@ -10,6 +10,9 @@
   --bad: #b42318;
   --bad-soft: #fdecea;
   --near-soft: #fdf1dc;
+  --radius: 12px;
+  --focus: #8b85e8;
+  --placeholder: #ecebf5;
   --word: "Literata Variable", Georgia, serif;
   color-scheme: light;
   font-family: "Figtree Variable", system-ui, sans-serif;
@@ -63,7 +66,7 @@ button,
 input.chip {
   min-height: 48px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: #fff;
 }
 button {
@@ -76,7 +79,7 @@ button:disabled {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #8b85e8;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 button.primary {
@@ -89,26 +92,55 @@ button.primary {
   font-weight: 600;
 }
 
+button.secondary {
+  padding: 0 14px;
+  color: var(--indigo);
+  font-weight: 600;
+}
+
+/* The same height on every screen, so that nothing shifts between them. */
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+}
 .brand {
   color: var(--indigo);
   font-weight: 600;
 }
-.heading {
+.topbar nav {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 20px;
+  margin-left: auto;
 }
-.heading nav {
-  display: flex;
-  gap: 16px;
-}
-.heading a {
+.topbar a {
   display: flex;
   align-items: center;
   min-height: 44px;
-  margin: -12px 0;
   color: var(--indigo);
+  font-weight: 600;
+  text-decoration: none;
+}
+button.leave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  margin-left: -14px;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+}
+
+/* Stands where something is still loading. */
+.ph {
+  display: inline-block;
+  width: 2.5em;
+  height: 0.8em;
+  border-radius: 6px;
+  background: var(--placeholder);
 }
 .stats {
   display: grid;
@@ -116,11 +148,14 @@ button.primary {
   gap: 8px;
   margin: -8px 0 0;
 }
+.stats .ph {
+  background: #d9d7f4;
+}
 .stats div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 8px;
   background: var(--indigo-soft);
 }
@@ -150,6 +185,13 @@ button.primary {
   flex-direction: column;
   gap: 6px;
   padding-top: 24px;
+}
+/* Two lines, so that a longer heading moves nothing when it arrives. */
+h1.headline {
+  min-height: 2.3em;
+}
+.word .ph {
+  width: 6em;
 }
 .context {
   margin-top: 8px;
@@ -211,19 +253,6 @@ input.chip {
   font-weight: 600;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-button.close {
-  width: 48px;
-  margin-left: -12px;
-  border: 0;
-  padding: 0;
-  font-size: 28px;
-  color: var(--muted);
-}
 .bar {
   flex: 1;
   display: flex;
@@ -238,7 +267,7 @@ button.close {
   flex: 1;
   height: 6px;
   border-radius: 3px;
-  background: #e6e6f2;
+  background: var(--line);
 }
 /* The result fills the segment from the left. */
 .seg::after {
@@ -299,6 +328,11 @@ button.option.wrong {
   right: 14px;
   top: calc(50% - 10px);
 }
+.leave .mark {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.5;
+}
 
 form {
   display: flex;
@@ -348,7 +382,7 @@ form.was-wrong .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px 16px;
 }
 .note.ok {
@@ -412,7 +446,7 @@ form.was-wrong .field {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #e6e6f2;
+  border-bottom: 1px solid var(--line);
   font-size: 19px;
 }
 .missed li > span:first-child {
@@ -422,23 +456,28 @@ form.was-wrong .field {
   text-align: right;
 }
 
-.banner {
+.problem {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-radius: 12px;
+  gap: 10px;
+  min-height: 56px;
+  border-radius: var(--radius);
   padding: 8px 8px 8px 14px;
-  background: var(--near-soft);
+  background: var(--bad-soft);
+  color: #8f1c13;
 }
-.banner button {
-  padding: 0 14px;
+.problem .message {
+  flex: 1;
+}
+.problem button {
+  min-height: 40px;
   white-space: nowrap;
 }
 
 h1.title {
+  margin: 0;
   font-family: var(--word);
-  font-size: 32px;
+  font-size: 22px;
   font-weight: 400;
 }
 .filters {
@@ -462,14 +501,14 @@ h1.title {
   width: 100%;
   min-height: 48px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 0 14px;
   background: #fff;
   font: inherit;
   color: inherit;
 }
 select.control:focus-visible {
-  outline: 3px solid #8b85e8;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .words {
@@ -478,11 +517,34 @@ select.control:focus-visible {
   padding: 0;
 }
 .words li {
-  border-bottom: 1px solid #e6e6f2;
+  border-bottom: 1px solid var(--line);
+}
+/* As tall as a word, so that the list arrives without a jump. */
+.words li.row-ph {
+  display: flex;
+  align-items: center;
+  height: 71px;
+}
+.row-ph .ph {
+  width: 45%;
+  height: 16px;
+}
+.turn {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.words details[open] .turn {
+  transform: rotate(225deg);
 }
 .words summary {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+  list-style: none;
   align-items: baseline;
   gap: 8px;
   padding: 12px 0;
@@ -492,6 +554,10 @@ select.control:focus-visible {
   display: flex;
   flex-direction: column;
   overflow-wrap: anywhere;
+}
+.words summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 .words [lang="es"] {
   font-family: var(--word);
@@ -531,13 +597,43 @@ form.settings {
   width: 5rem;
   text-align: center;
 }
-.setting button {
-  padding: 0 14px;
+.settings-ph {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.setting input[type="checkbox"] {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--indigo);
+.settings-ph .ph {
+  width: 100%;
+  height: 48px;
+}
+input[role="switch"] {
+  appearance: none;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  border-radius: 14px;
+  background: #c9c9dc;
+  cursor: pointer;
+}
+input[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+input[role="switch"]:checked {
+  background: var(--indigo);
+}
+input[role="switch"]:checked::before {
+  transform: translateX(20px);
+}
+input[role="switch"]:disabled {
+  opacity: 0.55;
 }
 
 /* Short phones: keep Start on screen without scrolling. */
@@ -547,6 +643,9 @@ form.settings {
   }
   .prompt {
     padding-top: 0;
+  }
+  h1.word.headline {
+    font-size: 32px;
   }
   .stats div {
     padding: 4px 8px;
