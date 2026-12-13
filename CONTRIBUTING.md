@@ -48,8 +48,9 @@ PRs are squash-merged, so the title and description become the commit on
 ### Draft and ready
 
 An agent finishes its PR by marking it ready for review; it does not leave that
-step to the owner. A draft may be opened while the work is still going on. Once
-the work is complete and CI passes (`gh pr checks <number> --watch`), run
+step to the owner. Open the PR as a draft (`gh pr create --draft`), because
+opening a non-draft PR starts the Claude review at once. Once the work is
+complete and CI passes (`gh pr checks <number> --watch`), run
 `gh pr ready <number>`.
 
 Keep the PR in draft only while something is waiting on the owner, such as an
