@@ -57,7 +57,9 @@ unanswered question or a step only they can do before it can be reviewed. Say in
 the final report what that is.
 
 The Claude review runs when a PR becomes ready, not on later pushes, so do not
-mark it ready before the work is complete.
+mark it ready before the work is complete. If you push to a ready PR, run the
+review again with `gh pr ready <number> --undo` followed by
+`gh pr ready <number>`.
 
 ## Checks
 
