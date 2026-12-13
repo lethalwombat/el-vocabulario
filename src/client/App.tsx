@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { fetchSession, fetchSettings, today } from "./api.ts";
 import { Home } from "./Home.tsx";
+import { enterFrom } from "./motion.ts";
 import { loadPrefs, type Prefs, savePrefs } from "./prefs.ts";
 import { Quiz } from "./Quiz.tsx";
 import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
@@ -61,8 +62,22 @@ export function App() {
 
   const home = () => setRun(null);
 
+  const screen =
+    hash === "#/words" || hash === "#/settings"
+      ? hash.slice(2)
+      : !run
+        ? "home"
+        : run.index < run.queue.length
+          ? `quiz:${run.index}`
+          : "summary";
+  // Kept until the screen changes, so that a re-render doesn't replay it.
+  const [shown, setShown] = useState({ screen, enter: "none" });
+  if (shown.screen !== screen) {
+    setShown({ screen, enter: enterFrom(shown.screen, screen) });
+  }
+
   return (
-    <main className="app">
+    <main className="app" data-enter={shown.enter}>
       {unsaved && (
         <div className="banner" role="alert">
           <span>Your last answers aren’t saved yet.</span>
