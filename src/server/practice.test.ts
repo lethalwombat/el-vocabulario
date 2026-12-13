@@ -265,6 +265,9 @@ describe("hidden words", () => {
       attempts: 0,
       correct: 0,
       learned: 0,
+      dayStreak: 0,
+      practisedToday: false,
+      lastPracticeAt: null,
     });
 
     setHidden(db, 2, false);

@@ -77,10 +77,14 @@ export async function saveSettings(settings: Settings): Promise<void> {
   });
 }
 
-export type Result = { wordId: number; correct: boolean; today: string };
+/** An answer or, without a word, a finished session. `at` is when it happened. */
+export type Result = { today: string; at: number } & (
+  | { wordId: number; correct: boolean }
+  | { wordId?: never }
+);
 
 export async function sendResult(result: Result): Promise<void> {
-  await request("/api/answers", {
+  await request("wordId" in result ? "/api/answers" : "/api/sessions", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(result),

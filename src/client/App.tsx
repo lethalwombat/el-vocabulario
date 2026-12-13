@@ -61,9 +61,24 @@ export function App() {
     if (!run) return;
     const question = run.queue[run.index];
     if (question && isFirstTry(run)) {
-      void saver.save({ wordId: question.id, correct, today: today() });
+      void saver.save({
+        wordId: question.id,
+        correct,
+        today: today(),
+        at: Date.now(),
+      });
     }
     setRun(answer(run, correct));
+  }
+
+  function next() {
+    if (!run) return;
+    const following = advance(run);
+    // Past the last question is the summary: the session is finished.
+    if (!following.queue[following.index]) {
+      void saver.save({ today: today(), at: Date.now() });
+    }
+    setRun(following);
   }
 
   // Leaving the session's address ends it, however it was left.
@@ -119,12 +134,7 @@ export function App() {
           problem={problem}
         />
       ) : (
-        <Quiz
-          key={run.index}
-          run={run}
-          onAnswer={record}
-          onNext={() => setRun(advance(run))}
-        />
+        <Quiz key={run.index} run={run} onAnswer={record} onNext={next} />
       )}
     </main>
   );

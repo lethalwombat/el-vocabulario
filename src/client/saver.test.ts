@@ -5,11 +5,12 @@ const result = (wordId: number) => ({
   wordId,
   correct: true,
   today: "2026-03-30",
+  at: 1,
 });
 
 describe("saver", () => {
   it("keeps a failed result and sends it again in order", async () => {
-    const sent: number[] = [];
+    const sent: (number | string)[] = [];
     let online = false;
     let failed = false;
     const saver = createSaver(
@@ -18,7 +19,7 @@ describe("saver", () => {
       },
       async ({ wordId }) => {
         if (!online) throw new Error("offline");
-        sent.push(wordId);
+        sent.push(wordId ?? "finished");
       },
     );
 
@@ -26,8 +27,12 @@ describe("saver", () => {
     expect(failed).toBe(true);
     online = true;
     await saver.save(result(2));
+    online = false;
+    await saver.save({ today: "2026-03-30", at: 2 });
+    online = true;
+    await saver.flush();
 
-    expect(sent).toEqual([1, 2]);
+    expect(sent).toEqual([1, 2, "finished"]);
     expect(failed).toBe(false);
   });
 });

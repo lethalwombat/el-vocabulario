@@ -1,7 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Context, Hono } from "hono";
 import { listWords, setHidden } from "./list.ts";
-import { buildSession, recordAnswer, summary } from "./practice.ts";
+import {
+  buildSession,
+  recordAnswer,
+  recordSession,
+  summary,
+} from "./practice.ts";
 import { settingsError } from "./rules.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import type { Mode, Settings, StatusFilter } from "./types.ts";
@@ -26,6 +31,10 @@ function isDay(value: unknown): value is string {
     !Number.isNaN(Date.parse(value))
   );
 }
+
+/** Milliseconds since 1970. */
+const isTime = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) > 0;
 
 const bad = (c: Context, error: string) => c.json({ error }, 400);
 
@@ -101,18 +110,32 @@ export function createApp(db: DatabaseSync) {
   app.post("/api/answers", async (c) => {
     if (!isJson(c)) return bad(c, "expected JSON");
     const body = await c.req.json().catch(() => null);
-    const { wordId, correct, today } = (body ?? {}) as Record<string, unknown>;
+    const { wordId, correct, today, at } = (body ?? {}) as Record<
+      string,
+      unknown
+    >;
     if (
       typeof wordId !== "number" ||
       !Number.isInteger(wordId) ||
       typeof correct !== "boolean" ||
-      !isDay(today)
+      !isDay(today) ||
+      // A page loaded before times were kept sends none.
+      !(at === undefined || isTime(at))
     ) {
-      return bad(c, "expected wordId, correct and today");
+      return bad(c, "expected wordId, correct, today and at");
     }
-    if (!recordAnswer(db, { wordId, correct, today })) {
+    if (!recordAnswer(db, { wordId, correct, today, at })) {
       return c.json({ error: "unknown word" }, 404);
     }
+    return c.body(null, 204);
+  });
+
+  app.post("/api/sessions", async (c) => {
+    if (!isJson(c)) return bad(c, "expected JSON");
+    const body = await c.req.json().catch(() => null);
+    const { today, at } = (body ?? {}) as Record<string, unknown>;
+    if (!isDay(today) || !isTime(at)) return bad(c, "expected today and at");
+    recordSession(db, { today, at });
     return c.body(null, 204);
   });
 

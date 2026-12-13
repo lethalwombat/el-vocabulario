@@ -31,6 +31,10 @@ export function createSchema(db: DatabaseSync): void {
       correct INTEGER NOT NULL,
       answered_on TEXT NOT NULL -- YYYY-MM-DD, as progress.due_on
     );
+    CREATE TABLE IF NOT EXISTS sessions (
+      finished_at INTEGER PRIMARY KEY, -- milliseconds since 1970
+      finished_on TEXT NOT NULL -- YYYY-MM-DD, as progress.due_on
+    );
     CREATE TABLE IF NOT EXISTS hidden (
       word_id INTEGER PRIMARY KEY REFERENCES words (id)
     );
@@ -39,4 +43,17 @@ export function createSchema(db: DatabaseSync): void {
       value TEXT NOT NULL -- JSON; a missing row means the default
     ) WITHOUT ROWID;
   `);
+  // Milliseconds since 1970, and NULL for answers from before it was kept.
+  addColumn(db, "attempts", "answered_at", "INTEGER");
+}
+
+function addColumn(
+  db: DatabaseSync,
+  table: string,
+  column: string,
+  type: string,
+): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (columns.some(({ name }) => name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
