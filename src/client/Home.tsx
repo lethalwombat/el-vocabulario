@@ -93,6 +93,13 @@ export function Home({
     ? Math.floor((summary.correct * 100) / summary.attempts)
     : undefined;
 
+  const chosenWords =
+    summary &&
+    prefs.levels.reduce(
+      (sum, level) => sum + (summary.levelWords[level - 1] ?? 0),
+      0,
+    );
+
   function toggle(level: number) {
     const levels = prefs.levels.includes(level)
       ? prefs.levels.filter((n) => n !== level)
@@ -176,9 +183,10 @@ export function Home({
         </div>
         <p className="hint">
           {prefs.levels.length === 1
-            ? "1 level, "
-            : `${prefs.levels.length} levels, `}
-          {(prefs.levels.length * 500).toLocaleString("en")} words
+            ? "1 level"
+            : `${prefs.levels.length} levels`}
+          {chosenWords !== undefined &&
+            `, ${chosenWords.toLocaleString("en")} ${chosenWords === 1 ? "word" : "words"}`}
         </p>
       </fieldset>
       <fieldset>

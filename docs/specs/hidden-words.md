@@ -14,6 +14,7 @@ A hidden word:
 - is never asked, whether it is due or new;
 - is left out of every figure on the start page: words to review, attempts,
   share correct and words learned;
+- is left out of the word count under the level buttons;
 - is never a wrong option in multiple choice;
 - is still accepted when typed as a synonym of another word.
 
@@ -44,8 +45,7 @@ hidden, including a skipped one, which is skipped again once unhidden.
 
 ## Not included
 
-Hiding during practice, bulk hiding, and changing the "500 words per level" hint
-under the level buttons on the start page.
+Hiding during practice and bulk hiding.
 
 This makes the [words page](words-page.md), until now read-only, able to change
 one thing.
