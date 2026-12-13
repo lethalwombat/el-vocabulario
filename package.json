@@ -13,6 +13,7 @@
     "dev:server": "node --watch src/server/main.ts",
     "dev:client": "vite",
     "build": "vite build",
+    "prepare": "git config core.hooksPath .githooks || true",
     "start": "node src/server/main.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json",
