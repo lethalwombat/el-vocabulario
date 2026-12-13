@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { fetchSession, today } from "./api.ts";
 import { Home } from "./Home.tsx";
 import { loadPrefs, type Prefs, savePrefs } from "./prefs.ts";
@@ -6,6 +6,13 @@ import { Quiz } from "./Quiz.tsx";
 import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
 import { Summary } from "./Summary.tsx";
 import { createSaver } from "./saver.ts";
+import { Words } from "./Words.tsx";
+
+/** The hash is the only routing: reload and the back button just work. */
+function subscribe(onChange: () => void) {
+  addEventListener("hashchange", onChange);
+  return () => removeEventListener("hashchange", onChange);
+}
 
 export function App() {
   const [prefs, setPrefs] = useState(loadPrefs);
@@ -14,6 +21,7 @@ export function App() {
   const [problem, setProblem] = useState("");
   const [unsaved, setUnsaved] = useState(false);
   const [saver] = useState(() => createSaver(setUnsaved));
+  const hash = useSyncExternalStore(subscribe, () => location.hash);
 
   function change(next: Prefs) {
     setPrefs(next);
@@ -59,7 +67,9 @@ export function App() {
           </button>
         </div>
       )}
-      {!run ? (
+      {hash === "#/words" ? (
+        <Words flush={saver.flush} />
+      ) : !run ? (
         <Home
           prefs={prefs}
           flush={saver.flush}

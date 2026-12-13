@@ -1,4 +1,10 @@
-import type { Mode, Question, Summary } from "../server/types.ts";
+import type {
+  Mode,
+  Question,
+  StatusFilter,
+  Summary,
+  WordsPage,
+} from "../server/types.ts";
 
 /** The learner's own date, which review days are counted in. */
 export function today(now = new Date()): string {
@@ -30,6 +36,23 @@ export async function fetchSession(options: {
   });
   const res = await request(`/api/session?${query}`);
   return (await res.json()) as Question[];
+}
+
+export async function fetchWords(options: {
+  status: StatusFilter;
+  level: number | null;
+  search: string;
+  offset: number;
+}): Promise<WordsPage> {
+  const query = new URLSearchParams({
+    today: today(),
+    status: options.status,
+    level: String(options.level ?? ""),
+    q: options.search,
+    offset: String(options.offset),
+  });
+  const res = await request(`/api/words?${query}`);
+  return (await res.json()) as WordsPage;
 }
 
 export type Result = { wordId: number; correct: boolean; today: string };
