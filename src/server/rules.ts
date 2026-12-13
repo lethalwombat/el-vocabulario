@@ -1,5 +1,19 @@
-// The adjustable learning rules. Pure, so the client can use them too.
-import type { Settings } from "./types.ts";
+// The adjustable learning rules and other fixed lists. Pure, so the client can
+// use them too.
+import type { Settings, WordClass } from "./types.ts";
+
+export const WORD_CLASSES: readonly WordClass[] = [
+  "noun",
+  "v",
+  "adj",
+  "adv",
+  "pron",
+  "num",
+  "prep",
+  "conj",
+  "interj",
+  "art",
+];
 
 export const DEFAULT_SETTINGS: Settings = {
   learnedAfter: 2,

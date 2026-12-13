@@ -32,6 +32,10 @@ date is today or earlier. "Learned" and "due" match the start page figures.
 
 - **Status:** All, New, Learning, Learned, Due, Skipped. Each shows its count.
 - **Level:** all, or one of the ten. The counts follow the chosen level.
+- **Part of speech:** noun, verb, adjective, adverb, pronoun, number,
+  preposition, conjunction, interjection, article. Every noun code counts as a
+  noun. Several can be on at once, and a word matches any of them; none on means
+  all. The counts follow the chosen parts of speech, as they do the level.
 - **Search:** part of the Spanish word or the English definition, ignoring case
   and accents (so `ano` also finds `año`).
 - Filters combine. Words are listed by rank, 50 at a time, with "Show more".
@@ -50,7 +54,8 @@ start page metrics, so an older learned word can show none.
 
 ## API
 
-`GET /api/words?today=&status=&level=&q=&offset=` returns the 50 words from
+`GET /api/words?today=&status=&level=&pos=&q=&offset=`, where `pos` is a
+comma-separated list, returns the 50 words from
 `offset`, the number that match and the count for each status. Nothing new is
 stored, and the schema does not change.
 

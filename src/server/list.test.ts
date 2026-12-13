@@ -45,6 +45,7 @@ const list = (overrides: Partial<Parameters<typeof listWords>[1]> = {}) =>
     today,
     status: "all",
     level: null,
+    classes: [],
     search: "",
     offset: 0,
     ...overrides,
@@ -102,6 +103,20 @@ describe("listWords", () => {
     expect(ids(list({ status }))).toEqual(expected);
   });
 
+  it("filters by any of several parts of speech", () => {
+    expect(ids(list({ classes: ["pron"] }))).toEqual([1]);
+    expect(ids(list({ classes: ["noun"] }))).toEqual([2, 3, 4, 501]);
+    expect(ids(list({ classes: ["pron", "noun"] }))).toEqual([1, 2, 3, 4, 501]);
+    expect(ids(list({ classes: ["v"] }))).toEqual([]);
+  });
+
+  it("combines parts of speech with status and counts within them", () => {
+    const page = list({ classes: ["noun"], status: "new" });
+
+    expect(ids(page)).toEqual([4, 501]);
+    expect(page.counts).toMatchObject({ all: 4, new: 2, skipped: 0 });
+  });
+
   it("searches both languages, ignoring case and accents", () => {
     expect(ids(list({ search: "ANO" }))).toEqual([3]);
     expect(ids(list({ search: "arbol" }))).toEqual([4]);
@@ -123,7 +138,13 @@ describe("listWords", () => {
         entry(i + 1, `palabra${i}`, "nf", "word"),
       ),
     );
-    const options = { today, status: "all", level: null, search: "" } as const;
+    const options = {
+      today,
+      status: "all",
+      level: null,
+      classes: [],
+      search: "",
+    } as const;
 
     expect(listWords(db, { ...options, offset: 0 }).words).toHaveLength(
       PAGE_SIZE,
@@ -146,6 +167,12 @@ describe("GET /api/words", () => {
     expect(await res.json()).toMatchObject({ total: 1, words: [{ id: 3 }] });
   });
 
+  it("takes a list of parts of speech", async () => {
+    const res = await get(`today=${today}&pos=pron,v`);
+
+    expect(await res.json()).toMatchObject({ total: 1, words: [{ id: 1 }] });
+  });
+
   it("needs only the date", async () => {
     const res = await get(`today=${today}`);
 
@@ -157,13 +184,20 @@ describe("GET /api/words", () => {
     `today=${today}&status=other`,
     `today=${today}&level=11`,
     `today=${today}&offset=-1`,
+    `today=${today}&pos=noun,other`,
   ])("rejects %s", async (query) => {
     expect((await get(query)).status).toBe(400);
   });
 });
 
 describe("hidden words", () => {
-  const all = { today, level: null, search: "", offset: 0 } as const;
+  const all = {
+    today,
+    level: null,
+    classes: [],
+    search: "",
+    offset: 0,
+  } as const;
 
   it("lists them only under the hidden filter", () => {
     const db = loaded();
@@ -219,6 +253,7 @@ describe("PUT /api/words/:id/hidden", () => {
         today,
         status: "hidden",
         level: null,
+        classes: [],
         search: "",
         offset: 0,
       }).total;

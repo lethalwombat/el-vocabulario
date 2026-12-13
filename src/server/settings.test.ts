@@ -51,6 +51,7 @@ describe("settings", () => {
         today,
         status: "all",
         level: null,
+        classes: [],
         search: "",
         offset: 0,
       }).words[0]?.status;

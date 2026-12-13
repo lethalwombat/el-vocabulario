@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { StatusFilter, WordItem, WordsPage } from "../server/types.ts";
+import { WORD_CLASSES } from "../server/rules.ts";
+import type {
+  StatusFilter,
+  WordClass,
+  WordItem,
+  WordsPage,
+} from "../server/types.ts";
 import { fetchWords, setHidden } from "./api.ts";
 import { formatDay, percent } from "./format.ts";
 import { Problem } from "./Problem.tsx";
@@ -15,6 +21,18 @@ const STATUSES: [StatusFilter, string][] = [
   ["skipped", "Skipped"],
   ["hidden", "Hidden"],
 ];
+const CLASS_NAMES: Record<WordClass, string> = {
+  noun: "Noun",
+  v: "Verb",
+  adj: "Adjective",
+  adv: "Adverb",
+  pron: "Pronoun",
+  num: "Number",
+  prep: "Preposition",
+  conj: "Conjunction",
+  interj: "Interjection",
+  art: "Article",
+};
 const PLACEHOLDERS = [1, 2, 3, 4, 5, 6];
 const NAMES = Object.fromEntries(STATUSES) as Record<StatusFilter, string>;
 
@@ -105,17 +123,19 @@ type Props = {
 const kept: {
   status: StatusFilter;
   level: number | null;
+  classes: WordClass[];
   search: string;
   /** With the filters it was loaded for. */
   page?: WordsPage & { filters: string };
-} = { status: "all", level: null, search: "" };
+} = { status: "all", level: null, classes: [], search: "" };
 
 export function Words({ flush }: Props) {
   const [status, setStatus] = useState(kept.status);
   const [level, setLevel] = useState(kept.level);
+  const [classes, setClasses] = useState(kept.classes);
   const [search, setSearch] = useState(kept.search);
   const [page, setPage] = useState(kept.page);
-  const filters = JSON.stringify([status, level, search]);
+  const filters = JSON.stringify([status, level, classes, search]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   /** Words hidden or unhidden so far, to reload the counts after each. */
@@ -130,7 +150,7 @@ export function Words({ flush }: Props) {
     setFailed(false);
     try {
       await flush();
-      const query = { status, level, search };
+      const query = { status, level, classes, search };
       const next = await fetchWords({ ...query, offset });
       let { words } = next;
       while (offset + words.length < Math.min(until, next.total)) {
@@ -160,16 +180,22 @@ export function Words({ flush }: Props) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: load reads exactly these filters
   useEffect(() => {
-    Object.assign(kept, { status, level, search });
+    Object.assign(kept, { status, level, classes, search });
     void load(0, shown);
     return () => {
       latest.current++;
     };
-  }, [status, level, search, moves]);
+  }, [status, level, classes, search, moves]);
 
   useEffect(() => {
     kept.page = page;
   }, [page]);
+
+  function toggle(name: WordClass) {
+    setClasses((old) =>
+      old.includes(name) ? old.filter((n) => n !== name) : [...old, name],
+    );
+  }
 
   function remove(id: number) {
     // At once, so that a failed reload doesn't leave the word behind.
@@ -214,6 +240,19 @@ export function Words({ flush }: Props) {
         </select>
         <span className="turn" aria-hidden="true" />
       </div>
+      <fieldset className="classes" aria-label="Part of speech">
+        {WORD_CLASSES.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="chip"
+            aria-pressed={classes.includes(name)}
+            onClick={() => toggle(name)}
+          >
+            {CLASS_NAMES[name]}
+          </button>
+        ))}
+      </fieldset>
       <input
         type="search"
         className="control"

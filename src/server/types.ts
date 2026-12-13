@@ -61,6 +61,19 @@ export type WordStatus = "new" | "learning" | "learned" | "skipped" | "hidden";
 /** `due` overlaps learning and learned. */
 export type StatusFilter = WordStatus | "all" | "due";
 
+/** Broad part of speech: the `word_class` column. */
+export type WordClass =
+  | "noun"
+  | "v"
+  | "adj"
+  | "adv"
+  | "pron"
+  | "num"
+  | "prep"
+  | "conj"
+  | "interj"
+  | "art";
+
 export type WordItem = {
   id: number;
   /** With its article. */
