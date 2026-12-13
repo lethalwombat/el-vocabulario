@@ -47,6 +47,7 @@
   input[role="switch"]::before {
     transition:
       transform 200ms var(--ease-out),
+      translate 200ms var(--ease-out),
       background-color 200ms;
   }
   .topbar .hint {

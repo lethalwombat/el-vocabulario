@@ -27,8 +27,10 @@ function Word({ word }: { word: WordItem }) {
             <span lang="es">{word.spanish}</span>
             <span className="hint">{word.definition}</span>
           </span>
-          <span className="hint">{NAMES[word.status]}</span>
-          <span className="turn" aria-hidden="true" />
+          <span className="status">
+            <span className="hint">{NAMES[word.status]}</span>
+            <span className="turn" aria-hidden="true" />
+          </span>
         </summary>
         <div className="example">
           <p lang="es">{word.exampleEs}</p>
@@ -145,19 +147,22 @@ export function Words({ flush }: Props) {
           </button>
         ))}
       </fieldset>
-      <select
-        className="control"
-        aria-label="Level"
-        value={level ?? ""}
-        onChange={(e) => setLevel(Number(e.target.value) || null)}
-      >
-        <option value="">All levels</option>
-        {LEVELS.map((n) => (
-          <option key={n} value={n}>
-            Level {n}
-          </option>
-        ))}
-      </select>
+      <div className="select">
+        <select
+          className="control"
+          aria-label="Level"
+          value={level ?? ""}
+          onChange={(e) => setLevel(Number(e.target.value) || null)}
+        >
+          <option value="">All levels</option>
+          {LEVELS.map((n) => (
+            <option key={n} value={n}>
+              Level {n}
+            </option>
+          ))}
+        </select>
+        <span className="turn" aria-hidden="true" />
+      </div>
       <input
         type="search"
         className="control"
@@ -166,7 +171,7 @@ export function Words({ flush }: Props) {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <p className="hint" role="status">
+      <p className="hint tally" role="status">
         {!loading && !failed && current
           ? current.total
             ? `${shown.toLocaleString("en")} of ${current.total.toLocaleString("en")} words`
