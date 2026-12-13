@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { openDatabase } from "./db.ts";
+import { buildSession, recordAnswer, summary } from "./practice.ts";
+import { importWords, meaningsOf } from "./words.ts";
+
+const entry = (
+  rank: number,
+  word: string,
+  pos: string,
+  definition: string,
+) => ({
+  rank,
+  word,
+  pos,
+  definition,
+  example_es: `${word} aquí`,
+  example_en: `${definition} here`,
+});
+
+// Made-up sample: the real word list is not in the repository.
+const sample = [
+  entry(1, "se", "pron", "[“reflexive” marker]"),
+  entry(2, "casa", "nf", "house, home"),
+  entry(3, "hogar", "nm", "home"),
+  entry(4, "árbol", "nm", "tree"),
+  entry(5, "perro", "nm", "dog"),
+  entry(6, "gato", "nm", "cat"),
+  entry(7, "joven", "nc", "young person"),
+  entry(501, "libro", "nm", "book"),
+];
+
+function loaded() {
+  const db = openDatabase(":memory:");
+  importWords(db, sample);
+  return db;
+}
+
+const today = "2026-03-30";
+const session = (
+  db: ReturnType<typeof loaded>,
+  overrides: Partial<Parameters<typeof buildSession>[1]> = {},
+) =>
+  buildSession(db, {
+    today,
+    levels: [1],
+    count: 10,
+    mode: "mixed",
+    ...overrides,
+  });
+const ids = (questions: { id: number }[]) =>
+  questions.map((q) => q.id).sort((a, b) => a - b);
+
+describe("importWords", () => {
+  it("skips words that are only a grammar note", () => {
+    expect(meaningsOf("[“reflexive” marker]")).toEqual([]);
+    expect(summary(loaded(), today)).toEqual({ due: 0, words: 7 });
+  });
+
+  it("can run again without losing progress", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today });
+
+    importWords(db, sample);
+
+    expect(summary(db, "2026-04-01")).toEqual({ due: 1, words: 7 });
+  });
+
+  it("rejects a file of the wrong shape", () => {
+    expect(() => importWords(openDatabase(":memory:"), [{}])).toThrow();
+  });
+});
+
+describe("buildSession", () => {
+  it("offers new words from the chosen levels, most frequent first", () => {
+    const db = loaded();
+
+    expect(ids(session(db, { count: 3 }))).toEqual([2, 3, 4]);
+    expect(ids(session(db, { levels: [2] }))).toEqual([501]);
+  });
+
+  it("puts due reviews before new words, whatever their level", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 501, correct: true, today: "2026-03-01" });
+
+    expect(ids(session(db, { count: 2 }))).toEqual([2, 501]);
+  });
+
+  it("shows new words in Spanish with their article and four options", () => {
+    const question = session(loaded()).find((q) => q.id === 4);
+
+    expect(question).toMatchObject({
+      kind: "choice",
+      direction: "es-en",
+      prompt: "el árbol",
+      answer: "tree",
+    });
+    expect(new Set(question?.options).size).toBe(4);
+    expect(question?.options).toContain("tree");
+  });
+
+  it("never offers a synonym as a wrong option", () => {
+    const question = session(loaded()).find((q) => q.id === 2);
+
+    expect(question?.options).not.toContain("home");
+  });
+
+  it("types a word after two correct answers in a row", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-01" });
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-02" });
+
+    const question = session(db).find((q) => q.id === 2);
+
+    expect(question).toMatchObject({
+      kind: "typed",
+      direction: "en-es",
+      prompt: "house, home",
+      answer: "la casa",
+      synonyms: [{ word: "hogar", article: "el" }],
+    });
+  });
+
+  it("follows the chosen mode over word strength", () => {
+    const typing = session(loaded(), { mode: "typing" });
+
+    expect(typing.every((q) => q.kind === "typed")).toBe(true);
+    expect(typing.find((q) => q.id === 7)?.expected.article).toBeNull();
+  });
+});
+
+describe("recordAnswer", () => {
+  const dueOn = (db: ReturnType<typeof loaded>) =>
+    db.prepare("SELECT streak, due_on FROM progress WHERE word_id = 2").get();
+
+  it("widens the gap with each correct answer and resets on a miss", () => {
+    const db = loaded();
+    const answer = (correct: boolean, day: string) =>
+      recordAnswer(db, { wordId: 2, correct, today: day });
+
+    answer(true, "2026-03-01");
+    expect(dueOn(db)).toMatchObject({ streak: 1, due_on: "2026-03-02" });
+    answer(true, "2026-03-02");
+    expect(dueOn(db)).toMatchObject({ streak: 2, due_on: "2026-03-05" });
+    answer(false, "2026-03-05");
+    expect(dueOn(db)).toMatchObject({ streak: 0, due_on: "2026-03-06" });
+  });
+
+  it("ignores a repeat of an answer already recorded", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today });
+    recordAnswer(db, { wordId: 2, correct: true, today });
+
+    expect(dueOn(db)).toMatchObject({ streak: 1 });
+  });
+});
+
+describe("practice API", () => {
+  const post = (body: unknown, type = "application/json") =>
+    createApp(loaded()).request("/api/answers", {
+      method: "POST",
+      headers: { "content-type": type },
+      body: JSON.stringify(body),
+    });
+
+  it("serves a session and records an answer", async () => {
+    const app = createApp(loaded());
+
+    const res = await app.request(
+      `/api/session?today=${today}&levels=1&count=2&mode=mixed`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toHaveLength(2);
+    expect((await post({ wordId: 2, correct: true, today })).status).toBe(204);
+  });
+
+  it.each([
+    "/api/summary?today=tomorrow",
+    `/api/session?today=${today}&levels=11&count=5&mode=mixed`,
+    `/api/session?today=${today}&levels=1&count=0&mode=mixed`,
+    `/api/session?today=${today}&levels=1&count=5&mode=other`,
+  ])("rejects %s", async (url) => {
+    expect((await createApp(loaded()).request(url)).status).toBe(400);
+  });
+
+  it("rejects bad answers", async () => {
+    expect((await post({ wordId: 2, today })).status).toBe(400);
+    expect((await post({}, "text/plain")).status).toBe(400);
+    expect((await post({ wordId: 999, correct: true, today })).status).toBe(
+      404,
+    );
+  });
+});

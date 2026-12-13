@@ -15,6 +15,7 @@
     "build": "vite build",
     "prepare": "git config core.hooksPath .githooks || true",
     "start": "node src/server/main.ts",
+    "import-words": "node scripts/import-words.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json",
     "lint": "biome check",
@@ -28,6 +29,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

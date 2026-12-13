@@ -1,0 +1,336 @@
+:root {
+  --ink: #1c1b33;
+  --muted: #605f7a;
+  --line: #dcdcec;
+  --indigo: #3730a3;
+  --indigo-dark: #282278;
+  --indigo-soft: #ecebfb;
+  --good: #0f766e;
+  --good-soft: #e4f4f1;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --near-soft: #fdf1dc;
+  --word: "Literata Variable", Georgia, serif;
+  color-scheme: light;
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.spacer {
+  flex: 1;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+input.chip {
+  min-height: 48px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #8b85e8;
+  outline-offset: 2px;
+}
+button.primary {
+  width: 100%;
+  min-height: 56px;
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.brand {
+  color: var(--indigo);
+  font-weight: 600;
+}
+.word {
+  font-family: var(--word);
+  font-weight: 400;
+  font-size: clamp(32px, 11vw, 44px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.hint {
+  color: var(--muted);
+  font-size: 15px;
+}
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 24px;
+}
+.context {
+  margin-top: 8px;
+  font-size: 17px;
+}
+
+/* Compact, so that Check stays above the on-screen keyboard. */
+.screen.typing {
+  gap: 12px;
+}
+.typing .prompt {
+  padding-top: 0;
+}
+.typing .prompt .word {
+  font-size: clamp(26px, 8vw, 34px);
+}
+.typing .context {
+  margin-top: 0;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+legend,
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.row,
+.keys {
+  display: flex;
+  gap: 8px;
+}
+.row > * {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+}
+input.chip {
+  text-align: center;
+}
+.levels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.chip[aria-pressed="true"] {
+  background: var(--indigo-soft);
+  border-color: var(--indigo);
+  color: var(--indigo-dark);
+  font-weight: 600;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+button.close {
+  width: 48px;
+  margin-left: -12px;
+  border: 0;
+  padding: 0;
+  font-size: 28px;
+  color: var(--muted);
+}
+.bar {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.bar.dense {
+  gap: 0;
+}
+.seg {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #e6e6f2;
+}
+.seg.ok {
+  background: var(--indigo);
+}
+.seg.miss {
+  background: #d97706;
+}
+.seg.now {
+  background: #a5a1ee;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+button.option {
+  min-height: 60px;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 18px;
+}
+button.option.right {
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: #0b5a54;
+  font-weight: 600;
+}
+button.option.wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: #8f1c13;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid var(--indigo);
+  padding: 10px 0;
+  background: transparent;
+  font-family: var(--word);
+  font-size: 30px;
+}
+.keys {
+  gap: 4px;
+}
+.keys button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: 19px;
+  background: #f3f3fa;
+  border-color: #f3f3fa;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.note.ok {
+  background: var(--good-soft);
+  color: #0b5a54;
+}
+.note.no {
+  background: var(--bad-soft);
+  color: #8f1c13;
+}
+.note.near {
+  background: var(--near-soft);
+  color: #7a4a05;
+}
+.note span {
+  font-family: var(--word);
+  font-size: 24px;
+}
+.example {
+  padding: 14px 2px 0;
+}
+.example p:first-child {
+  font-family: var(--word);
+  font-size: 19px;
+}
+.missed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.missed li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6e6f2;
+  font-size: 19px;
+}
+.missed li > span:first-child {
+  font-family: var(--word);
+}
+.missed .hint {
+  text-align: right;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 8px 8px 8px 14px;
+  background: var(--near-soft);
+}
+.banner button {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+/* Short phones: keep Start on screen without scrolling. */
+@media (max-height: 700px) {
+  .prompt {
+    padding-top: 8px;
+  }
+}
+@media (max-height: 420px) {
+  .screen.typing {
+    gap: 8px;
+  }
+  .typing form {
+    gap: 8px;
+  }
+}
