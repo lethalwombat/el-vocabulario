@@ -22,4 +22,11 @@ export type Question = {
   synonyms: Answer[];
 };
 
-export type Summary = { due: number; words: number };
+export type Summary = {
+  due: number;
+  words: number;
+  /** All-time, first answers only. */
+  attempts: number;
+  correct: number;
+  learned: number;
+};

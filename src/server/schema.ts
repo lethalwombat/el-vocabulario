@@ -25,5 +25,11 @@ export function createSchema(db: DatabaseSync): void {
       streak INTEGER NOT NULL,
       due_on TEXT NOT NULL -- YYYY-MM-DD in the learner's time zone
     );
+    CREATE TABLE IF NOT EXISTS attempts (
+      id INTEGER PRIMARY KEY,
+      word_id INTEGER NOT NULL REFERENCES words (id),
+      correct INTEGER NOT NULL,
+      answered_on TEXT NOT NULL -- YYYY-MM-DD, as progress.due_on
+    );
   `);
 }

@@ -76,7 +76,8 @@ list, with spaced repetition deciding what comes up.
 
 ## Not included
 
-Audio, progress statistics, streaks, a word browser, dark theme, offline use.
+Audio, progress statistics beyond the [start page
+metrics](start-page-metrics.md), streaks, a word browser, dark theme, offline use.
 
 ## Dependencies
 

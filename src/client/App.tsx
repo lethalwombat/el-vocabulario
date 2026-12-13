@@ -62,6 +62,7 @@ export function App() {
       {!run ? (
         <Home
           prefs={prefs}
+          flush={saver.flush}
           onChange={change}
           onStart={start}
           starting={starting}
