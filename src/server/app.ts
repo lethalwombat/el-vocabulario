@@ -1,5 +1,21 @@
 import type { DatabaseSync } from "node:sqlite";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { buildSession, recordAnswer, summary } from "./practice.ts";
+import type { Mode } from "./types.ts";
+import { LEVELS } from "./words.ts";
+
+const MAX_COUNT = 100;
+const MODES: Mode[] = ["mixed", "choice", "typing"];
+
+function isDay(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  );
+}
+
+const bad = (c: Context, error: string) => c.json({ error }, 400);
 
 export function createApp(db: DatabaseSync) {
   const app = new Hono();
@@ -7,6 +23,49 @@ export function createApp(db: DatabaseSync) {
   app.get("/api/health", (c) => {
     db.prepare("SELECT 1").get();
     return c.json({ status: "ok" });
+  });
+
+  app.get("/api/summary", (c) => {
+    const today = c.req.query("today");
+    if (!isDay(today)) return bad(c, "today must be a date");
+    return c.json(summary(db, today));
+  });
+
+  app.get("/api/session", (c) => {
+    const today = c.req.query("today");
+    const mode = c.req.query("mode") as Mode;
+    const count = Number(c.req.query("count"));
+    const levels = (c.req.query("levels") ?? "").split(",").map(Number);
+    if (!isDay(today)) return bad(c, "today must be a date");
+    if (!MODES.includes(mode)) return bad(c, "unknown mode");
+    if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
+      return bad(c, `count must be 1 to ${MAX_COUNT}`);
+    }
+    if (!levels.every((n) => Number.isInteger(n) && n >= 1 && n <= LEVELS)) {
+      return bad(c, `levels must be 1 to ${LEVELS}`);
+    }
+    return c.json(buildSession(db, { today, levels, count, mode }));
+  });
+
+  app.post("/api/answers", async (c) => {
+    // A JSON content type cannot be sent cross-site without a CORS preflight.
+    if (!c.req.header("content-type")?.startsWith("application/json")) {
+      return bad(c, "expected JSON");
+    }
+    const body = await c.req.json().catch(() => null);
+    const { wordId, correct, today } = (body ?? {}) as Record<string, unknown>;
+    if (
+      typeof wordId !== "number" ||
+      !Number.isInteger(wordId) ||
+      typeof correct !== "boolean" ||
+      !isDay(today)
+    ) {
+      return bad(c, "expected wordId, correct and today");
+    }
+    if (!recordAnswer(db, { wordId, correct, today })) {
+      return c.json({ error: "unknown word" }, 404);
+    }
+    return c.body(null, 204);
   });
 
   return app;

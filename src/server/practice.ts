@@ -1,0 +1,200 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { Answer, Mode, Question, Summary } from "./types.ts";
+import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
+
+/** Days until the next review after 1, 2, 3, ... correct answers in a row. */
+const GAPS = [1, 3, 7, 14, 30];
+/** Correct answers in a row before a word is typed in mixed mode. */
+const STRONG = 2;
+const CHOICES = 4;
+/** Wrong options are drawn from this many words of a similar rank. */
+const NEARBY = 30;
+
+type Row = {
+  id: number;
+  word: string;
+  pos: string;
+  word_class: string;
+  definition: string;
+  example_es: string;
+  example_en: string;
+  streak: number;
+};
+
+export function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function summary(db: DatabaseSync, today: string): Summary {
+  return db
+    .prepare(`
+      SELECT
+        (SELECT count(*) FROM progress JOIN words ON words.id = word_id
+          WHERE due_on <= ? AND skipped = 0) AS due,
+        (SELECT count(*) FROM words WHERE skipped = 0) AS words`)
+    .get(today) as Summary;
+}
+
+/** Due reviews first, then new words from the chosen levels by frequency. */
+function pickWords(
+  db: DatabaseSync,
+  today: string,
+  levels: number[],
+  count: number,
+): Row[] {
+  const due = db
+    .prepare(`
+      SELECT words.*, streak FROM progress JOIN words ON words.id = word_id
+      WHERE due_on <= ? AND skipped = 0
+      ORDER BY due_on, words.id LIMIT ?`)
+    .all(today, count) as Row[];
+  const room = count - due.length;
+  if (room === 0 || levels.length === 0) return due;
+
+  // Ranges, not division: node:sqlite binds numbers as floating point.
+  const inLevels = levels.map(() => "id BETWEEN ? AND ?").join(" OR ");
+  const fresh = db
+    .prepare(`
+      SELECT words.*, 0 AS streak FROM words
+      WHERE skipped = 0 AND (${inLevels})
+        AND id NOT IN (SELECT word_id FROM progress)
+      ORDER BY id LIMIT ?`)
+    .all(
+      ...levels.flatMap((level) => [
+        (level - 1) * LEVEL_SIZE + 1,
+        level * LEVEL_SIZE,
+      ]),
+      room,
+    ) as Row[];
+  return [...due, ...fresh];
+}
+
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j] as T, result[i] as T];
+  }
+  return result;
+}
+
+const answerOf = (row: Pick<Row, "word" | "pos">): Answer => ({
+  word: row.word,
+  article: articleFor(row.pos),
+});
+
+/** Words of the same class that share a meaning, so are also right. */
+function synonymsOf(db: DatabaseSync, row: Row): Answer[] {
+  const rows = db
+    .prepare(`
+      SELECT DISTINCT words.word, words.pos FROM meanings AS mine
+      JOIN meanings AS theirs ON theirs.meaning = mine.meaning
+      JOIN words ON words.id = theirs.word_id
+      WHERE mine.word_id = ? AND words.id <> ? AND words.word_class = ?`)
+    .all(row.id, row.id, row.word_class) as Pick<Row, "word" | "pos">[];
+  return rows.map(answerOf);
+}
+
+function wrongOptions(
+  db: DatabaseSync,
+  row: Row,
+  text: (other: Row) => string,
+  random: () => number,
+): string[] {
+  const query = (sameClass: boolean) =>
+    db
+      .prepare(`
+        SELECT words.*, 0 AS streak FROM words
+        WHERE skipped = 0 AND id <> ?
+          ${sameClass ? "AND word_class = ?" : "AND word_class <> ?"}
+          AND id NOT IN (
+            SELECT theirs.word_id FROM meanings AS mine
+            JOIN meanings AS theirs ON theirs.meaning = mine.meaning
+            WHERE mine.word_id = ?)
+        ORDER BY abs(id - ?) LIMIT ?`)
+      .all(row.id, row.word_class, row.id, row.id, NEARBY) as Row[];
+
+  const picked = new Set<string>();
+  // Other classes only fill the gap left by classes with very few words.
+  for (const sameClass of [true, false]) {
+    for (const other of shuffle(query(sameClass), random)) {
+      if (picked.size === CHOICES - 1) break;
+      if (text(other) !== text(row)) picked.add(text(other));
+    }
+  }
+  return [...picked];
+}
+
+function toQuestion(
+  db: DatabaseSync,
+  row: Row,
+  mode: Mode,
+  random: () => number,
+): Question {
+  const strong = row.streak >= STRONG;
+  const typed = mode === "typing" || (mode === "mixed" && strong);
+  // Typing is always into Spanish; choice turns round once a word is known.
+  const direction = typed || strong ? "en-es" : "es-en";
+  const spanish = (r: Row) => displayWord(r.word, articleFor(r.pos));
+  const answerText = (r: Row) =>
+    direction === "es-en" ? r.definition : spanish(r);
+
+  return {
+    id: row.id,
+    kind: typed ? "typed" : "choice",
+    direction,
+    prompt: direction === "es-en" ? spanish(row) : row.definition,
+    answer: answerText(row),
+    exampleEs: row.example_es,
+    exampleEn: row.example_en,
+    options: typed
+      ? []
+      : shuffle(
+          [answerText(row), ...wrongOptions(db, row, answerText, random)],
+          random,
+        ),
+    expected: answerOf(row),
+    synonyms: typed ? synonymsOf(db, row) : [],
+  };
+}
+
+export function buildSession(
+  db: DatabaseSync,
+  options: { today: string; levels: number[]; count: number; mode: Mode },
+  random: () => number = Math.random,
+): Question[] {
+  const { today, levels, count, mode } = options;
+  const rows = pickWords(db, today, levels, count);
+  return shuffle(rows, random).map((row) => toQuestion(db, row, mode, random));
+}
+
+/**
+ * Records the first answer to a word. An answer to a word that is not due is a
+ * repeat of one already recorded, and changes nothing.
+ */
+export function recordAnswer(
+  db: DatabaseSync,
+  answer: { wordId: number; correct: boolean; today: string },
+): boolean {
+  const { wordId, correct, today } = answer;
+  if (!db.prepare("SELECT 1 FROM words WHERE id = ?").get(wordId)) return false;
+
+  const previous = db
+    .prepare("SELECT streak, due_on FROM progress WHERE word_id = ?")
+    .get(wordId) as { streak: number; due_on: string } | undefined;
+  if (previous && previous.due_on > today) return true;
+
+  const streak = correct ? (previous?.streak ?? 0) + 1 : 0;
+  const gap = GAPS[Math.min(Math.max(streak, 1), GAPS.length) - 1] as number;
+  db.prepare(`
+    INSERT INTO progress (word_id, streak, due_on) VALUES (?, ?, ?)
+    ON CONFLICT (word_id) DO UPDATE SET
+      streak = excluded.streak, due_on = excluded.due_on`).run(
+    wordId,
+    streak,
+    addDays(today, gap),
+  );
+  return true;
+}

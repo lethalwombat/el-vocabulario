@@ -1,7 +1,8 @@
 # El Vocabulario
 
-A personal Spanish vocabulary trainer. Early setup: there is no trainer yet,
-only the project skeleton.
+A personal Spanish vocabulary trainer: short sessions on a phone, multiple
+choice or typed answers, and spaced repetition. See
+[the spec](docs/specs/practice-ui.md).
 
 ## Requirements
 
@@ -13,10 +14,15 @@ only the project skeleton.
 
 ```sh
 pnpm install
+pnpm import-words path/to/dictionary.json
 pnpm dev
 ```
 
 Then open http://localhost:5173.
+
+The word list is not in the repository. It is a JSON array of entries with
+`rank`, `word`, `pos`, `definition`, `example_es` and `example_en`. Importing
+again updates words and keeps your progress.
 
 | Command      | What it does                              |
 | ------------ | ----------------------------------------- |

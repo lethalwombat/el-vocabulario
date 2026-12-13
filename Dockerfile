@@ -12,6 +12,7 @@ FROM pnpm AS build
 RUN pnpm install --frozen-lockfile
 COPY index.html vite.config.ts ./
 COPY src ./src
+COPY public ./public
 RUN pnpm build
 
 FROM base AS runtime
