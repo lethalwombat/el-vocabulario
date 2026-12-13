@@ -1,0 +1,15 @@
+# Local test only: the app image with Azurite standing in for Azure Blob Storage.
+# The account name and key are Azurite's published defaults, not secrets.
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+
+  app:
+    build: .
+    depends_on: [azurite]
+    environment:
+      LITESTREAM_AZURE_ACCOUNT_NAME: devstoreaccount1
+      LITESTREAM_AZURE_ACCOUNT_KEY: ${SMOKE_ACCOUNT_KEY:-Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==}
+      LITESTREAM_AZURE_CONTAINER: litestream
+      LITESTREAM_AZURE_ENDPOINT: http://azurite:10000/devstoreaccount1
