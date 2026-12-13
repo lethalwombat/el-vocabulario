@@ -141,7 +141,7 @@ function Word({ word, onMoved }: WordProps) {
 
 type Props = {
   /** Sends unsaved answers, so that the list includes them. */
-  flush: () => Promise<void>;
+  flush: () => Promise<unknown>;
 };
 
 /** Kept until the app is reloaded, so that coming back shows it at once. */

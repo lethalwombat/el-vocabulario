@@ -14,6 +14,8 @@ there is one password and no accounts. This builds what
   button.
 - A browser stays signed in for 90 days, across restarts and deploys.
 - **Sign out**, at the bottom of the settings page, signs out this browser.
+  Unsaved answers are sent first; if that fails, the browser stays signed in
+  and says why.
 - Changing the password signs out every browser.
 - If the sign-in runs out while the app is open, the password is asked for
   again. The current session and unsaved answers are kept, and are saved after

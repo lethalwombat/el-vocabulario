@@ -23,14 +23,14 @@ describe("saver", () => {
       },
     );
 
-    await saver.save(result(1));
+    expect(await saver.save(result(1))).toBe(false);
     expect(failed).toBe(true);
     online = true;
     await saver.save(result(2));
     online = false;
     await saver.save({ today: "2026-03-30", at: 2 });
     online = true;
-    await saver.flush();
+    expect(await saver.flush()).toBe(true);
 
     expect(sent).toEqual([1, 2, "finished"]);
     expect(failed).toBe(false);
