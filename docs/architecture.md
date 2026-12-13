@@ -20,10 +20,11 @@ from a Hono server. Data lives in SQLite.
 
 ## Access
 
-**Decided, not yet built:** the app's own password login, with the secret
-supplied through the environment. It must exist before the first public
-deployment, including rate limiting of sign-in attempts and a secure,
-HTTP-only session cookie.
+The app's own password login, with the password supplied as `APP_PASSWORD`. One
+user, so no accounts. Sign-in attempts are rate limited and the session is a
+signed, secure, HTTP-only cookie; nothing about it is stored. In production the
+server refuses to start without a password of at least 12 characters. See
+[the spec](specs/password-login.md).
 
 ## Constraints for the deployment work (not yet built)
 
@@ -39,7 +40,9 @@ HTTP-only session cookie.
    endpoint. A user-assigned identity also needs `AZURE_CLIENT_ID`.
 4. **Settings:** `LITESTREAM_AZURE_ACCOUNT_NAME` and
    `LITESTREAM_AZURE_CONTAINER`. The blob container must already exist.
-5. **Ingress:** port 3000, HTTPS only.
+5. **Ingress:** port 3000, HTTPS only. It must be the only proxy in front of
+   the app, as sign-in limits go by the address it adds to `X-Forwarded-For`.
+6. **Password:** supply `APP_PASSWORD` as a Container Apps secret.
 
 ## Known limits
 

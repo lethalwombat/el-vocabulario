@@ -24,6 +24,28 @@ The word list is not in the repository. It is a JSON array of entries with
 `rank`, `word`, `pos`, `definition`, `example_es` and `example_en`. Importing
 again updates words and keeps your progress.
 
+To ask for a password, set `APP_PASSWORD`. It is optional in development and
+required, with at least 12 characters, when `NODE_ENV=production` as in the
+container image.
+
+## Running in Docker
+
+```sh
+docker compose up --build
+```
+
+Then open http://localhost:3000 and sign in with `local-only-password`, or set
+`APP_PASSWORD` to use your own. `APP_PORT` changes the port. This is for your
+machine only: the image has no default password, so a deployment takes the one
+you supply. The data is kept in a Docker volume, without replication. To load
+words into it:
+
+```sh
+docker compose run --rm \
+  -v ./scripts:/app/scripts:ro -v ./dictionary.json:/app/dictionary.json:ro \
+  app node scripts/import-words.ts
+```
+
 | Command      | What it does                              |
 | ------------ | ----------------------------------------- |
 | `pnpm check` | Lint, typecheck and tests                 |

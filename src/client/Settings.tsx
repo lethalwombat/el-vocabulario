@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { DEFAULT_SETTINGS, MAX_STEPS, settingsError } from "../server/rules.ts";
 import type { Settings as Values } from "../server/types.ts";
-import { fetchSettings, saveSettings } from "./api.ts";
+import { fetchSettings, logout, saveSettings } from "./api.ts";
 import {
   type Draft,
   fromDraft,
@@ -15,6 +15,7 @@ import { Mark } from "./Mark.tsx";
 import { settled } from "./motion.ts";
 import { Problem } from "./Problem.tsx";
 import { Reveal } from "./Reveal.tsx";
+import { requireSignIn } from "./signin.ts";
 import { PageBar } from "./TopBar.tsx";
 
 type Threshold = "learnedAfter" | "typedAfter" | "reverseAfter";
@@ -111,6 +112,18 @@ export function Settings({ flush }: Props) {
       setProblem("Couldn’t save. Check your connection and try again.");
     }
     setSaving(false);
+  }
+
+  async function signOut() {
+    setProblem("");
+    try {
+      // While there is still a sign-in to save them with.
+      await flush();
+      await logout();
+      void requireSignIn();
+    } catch {
+      setProblem("Couldn’t sign out. Check your connection and try again.");
+    }
   }
 
   /** The draft as it is saved: a step that is folding away is already gone. */
@@ -239,6 +252,14 @@ export function Settings({ flush }: Props) {
             onClick={() => change(toDraft(DEFAULT_SETTINGS))}
           >
             Reset to defaults
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={saving}
+            onClick={() => void signOut()}
+          >
+            Sign out
           </button>
           <div className="savebar">
             <Reveal>{problem && <Problem message={problem} />}</Reveal>

@@ -6,6 +6,7 @@ import {
 } from "react";
 import { fetchSession, fetchSettings, today } from "./api.ts";
 import { Home } from "./Home.tsx";
+import { Login } from "./Login.tsx";
 import { enterFrom } from "./motion.ts";
 import { isHome, openPractice, PRACTICE, screenFor, subscribe } from "./nav.ts";
 import { Problem } from "./Problem.tsx";
@@ -16,6 +17,7 @@ import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
 import { Settings } from "./Settings.tsx";
 import { Summary } from "./Summary.tsx";
 import { createSaver } from "./saver.ts";
+import { isSignedOut, subscribeSignIn } from "./signin.ts";
 import { Words } from "./Words.tsx";
 
 export function App() {
@@ -26,6 +28,7 @@ export function App() {
   const [unsaved, setUnsaved] = useState(false);
   const [saver] = useState(() => createSaver(setUnsaved));
   const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const signedOut = useSyncExternalStore(subscribeSignIn, isSignedOut);
 
   function change(next: Prefs) {
     setPrefs(next);
@@ -107,38 +110,42 @@ export function App() {
 
   return (
     <main className="app" data-enter={shown.enter}>
-      <Reveal>
-        {unsaved && (
-          <Problem
-            message="Your last answers aren’t saved yet."
-            retry="Save again"
-            onRetry={() => void saver.flush()}
+      {signedOut && <Login />}
+      {/* Only hidden while signed out, so that nothing on it is lost. */}
+      <div className="kept" hidden={signedOut}>
+        <Reveal>
+          {unsaved && (
+            <Problem
+              message="Your last answers aren’t saved yet."
+              retry="Save again"
+              onRetry={() => void saver.flush()}
+            />
+          )}
+        </Reveal>
+        {screen === "words" ? (
+          <Words flush={saver.flush} />
+        ) : screen === "settings" ? (
+          <Settings flush={saver.flush} />
+        ) : screen === "home" || !run ? (
+          <Home
+            prefs={prefs}
+            flush={saver.flush}
+            onChange={change}
+            onStart={start}
+            starting={starting}
+            problem={problem}
           />
+        ) : screen === "summary" ? (
+          <Summary
+            run={run}
+            onAgain={start}
+            starting={starting}
+            problem={problem}
+          />
+        ) : (
+          <Quiz key={run.index} run={run} onAnswer={record} onNext={next} />
         )}
-      </Reveal>
-      {screen === "words" ? (
-        <Words flush={saver.flush} />
-      ) : screen === "settings" ? (
-        <Settings flush={saver.flush} />
-      ) : screen === "home" || !run ? (
-        <Home
-          prefs={prefs}
-          flush={saver.flush}
-          onChange={change}
-          onStart={start}
-          starting={starting}
-          problem={problem}
-        />
-      ) : screen === "summary" ? (
-        <Summary
-          run={run}
-          onAgain={start}
-          starting={starting}
-          problem={problem}
-        />
-      ) : (
-        <Quiz key={run.index} run={run} onAnswer={record} onNext={next} />
-      )}
+      </div>
     </main>
   );
 }
