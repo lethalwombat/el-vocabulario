@@ -48,6 +48,9 @@ TypeScript: React + Vite client, Hono on Node server, SQLite.
 - Never commit to `main` directly: branch, open a pull request, let CI pass.
 - Commits and PR titles follow Conventional Commits, and PR descriptions keep the
   template's headings: see `CONTRIBUTING.md`. Never skip the git hook.
+- When nothing is waiting on the owner, mark the PR ready for review yourself
+  (`gh pr ready`) once CI passes; do not leave it in draft. See
+  `CONTRIBUTING.md`.
 - For a feature that touches several files, write a short spec in
   `docs/specs/` and agree it before implementing.
 - This repository is public. No secrets, and no personal data, in commits.
