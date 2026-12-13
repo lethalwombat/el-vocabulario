@@ -600,6 +600,17 @@ h1.title {
   font-size: 13px;
   color: var(--muted);
 }
+.classes {
+  flex-direction: row;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.classes button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+}
 .control {
   width: 100%;
   min-height: 48px;

@@ -1,6 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { loadSettings } from "./settings.ts";
-import type { StatusFilter, WordItem, WordStatus, WordsPage } from "./types.ts";
+import type {
+  StatusFilter,
+  WordClass,
+  WordItem,
+  WordStatus,
+  WordsPage,
+} from "./types.ts";
 import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 
 export const PAGE_SIZE = 50;
@@ -9,6 +15,7 @@ type Row = {
   id: number;
   word: string;
   pos: string;
+  word_class: WordClass;
   definition: string;
   example_es: string;
   example_en: string;
@@ -66,7 +73,8 @@ export function setHidden(
 }
 
 /**
- * One page of words by rank. The counts follow the level, not the search.
+ * One page of words by rank. The counts follow the level and
+ * parts of speech, not the search.
  * Hidden words are left out of everything but the `hidden` filter.
  */
 export function listWords(
@@ -75,11 +83,13 @@ export function listWords(
     today: string;
     status: StatusFilter;
     level: number | null;
+    /** Any of these. Empty means all. */
+    classes: readonly WordClass[];
     search: string;
     offset: number;
   },
 ): WordsPage {
-  const { today, status, level, search, offset } = options;
+  const { today, status, level, classes, search, offset } = options;
   const rows = db
     .prepare(`
       SELECT words.*, streak, due_on,
@@ -109,6 +119,7 @@ export function listWords(
   const matches: Row[] = [];
   for (const row of rows) {
     if (level !== null && Math.ceil(row.id / LEVEL_SIZE) !== level) continue;
+    if (classes.length && !classes.includes(row.word_class)) continue;
     const own = statusOf(row, learnedAfter);
     const due =
       !row.hidden && !row.skipped && row.due_on !== null && row.due_on <= today;

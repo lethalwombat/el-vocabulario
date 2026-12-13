@@ -7,9 +7,9 @@ import {
   recordSession,
   summary,
 } from "./practice.ts";
-import { settingsError } from "./rules.ts";
+import { settingsError, WORD_CLASSES } from "./rules.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
-import type { Mode, Settings, StatusFilter } from "./types.ts";
+import type { Mode, Settings, StatusFilter, WordClass } from "./types.ts";
 import { LEVELS } from "./words.ts";
 
 const MAX_COUNT = 100;
@@ -79,6 +79,8 @@ export function createApp(db: DatabaseSync) {
     const level = levelText ? Number(levelText) : null;
     const offset = Number(c.req.query("offset") ?? 0);
     const search = c.req.query("q") ?? "";
+    const posText = c.req.query("pos");
+    const classes = (posText ? posText.split(",") : []) as WordClass[];
     if (!isDay(today)) return bad(c, "today must be a date");
     if (!STATUSES.includes(status)) return bad(c, "unknown status");
     if (
@@ -90,7 +92,11 @@ export function createApp(db: DatabaseSync) {
     if (!Number.isInteger(offset) || offset < 0) {
       return bad(c, "offset must be 0 or more");
     }
-    return c.json(listWords(db, { today, status, level, search, offset }));
+    if (!classes.every((name) => WORD_CLASSES.includes(name))) {
+      return bad(c, "unknown part of speech");
+    }
+    const query = { today, status, level, classes, search, offset };
+    return c.json(listWords(db, query));
   });
 
   app.put("/api/words/:id/hidden", async (c) => {

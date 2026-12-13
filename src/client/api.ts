@@ -4,6 +4,7 @@ import type {
   Settings,
   StatusFilter,
   Summary,
+  WordClass,
   WordsPage,
 } from "../server/types.ts";
 
@@ -42,6 +43,7 @@ export async function fetchSession(options: {
 export async function fetchWords(options: {
   status: StatusFilter;
   level: number | null;
+  classes: WordClass[];
   search: string;
   offset: number;
 }): Promise<WordsPage> {
@@ -49,6 +51,7 @@ export async function fetchWords(options: {
     today: today(),
     status: options.status,
     level: String(options.level ?? ""),
+    pos: options.classes.join(","),
     q: options.search,
     offset: String(options.offset),
   });
