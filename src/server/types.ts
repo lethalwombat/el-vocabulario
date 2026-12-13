@@ -54,7 +54,7 @@ export type Summary = {
   lastPracticeAt: number | null;
 };
 
-export type WordStatus = "new" | "learning" | "learned" | "skipped";
+export type WordStatus = "new" | "learning" | "learned" | "skipped" | "hidden";
 
 /** `due` overlaps learning and learned. */
 export type StatusFilter = WordStatus | "all" | "due";

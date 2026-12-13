@@ -56,6 +56,14 @@ export async function fetchWords(options: {
   return (await res.json()) as WordsPage;
 }
 
+export async function setHidden(id: number, hidden: boolean): Promise<void> {
+  await request(`/api/words/${id}/hidden`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hidden }),
+  });
+}
+
 export async function fetchSettings(): Promise<Settings> {
   const res = await request("/api/settings");
   return (await res.json()) as Settings;

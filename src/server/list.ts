@@ -13,6 +13,7 @@ type Row = {
   example_es: string;
   example_en: string;
   skipped: number;
+  hidden: number;
   streak: number | null;
   due_on: string | null;
   attempts: number;
@@ -25,6 +26,7 @@ const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function statusOf(row: Row, learnedAfter: number): WordStatus {
+  if (row.hidden) return "hidden";
   if (row.skipped) return "skipped";
   if (row.streak === null) return "new";
   return row.streak >= learnedAfter ? "learned" : "learning";
@@ -48,7 +50,25 @@ function toItem(row: Row, learnedAfter: number): WordItem {
   };
 }
 
-/** One page of words by rank. The counts follow the level, not the search. */
+/** Hides or unhides a word. Its progress and history are kept either way. */
+export function setHidden(
+  db: DatabaseSync,
+  wordId: number,
+  hidden: boolean,
+): boolean {
+  if (!db.prepare("SELECT 1 FROM words WHERE id = ?").get(wordId)) return false;
+  db.prepare(
+    hidden
+      ? "INSERT OR IGNORE INTO hidden (word_id) VALUES (?)"
+      : "DELETE FROM hidden WHERE word_id = ?",
+  ).run(wordId);
+  return true;
+}
+
+/**
+ * One page of words by rank. The counts follow the level, not the search.
+ * Hidden words are left out of everything but the `hidden` filter.
+ */
 export function listWords(
   db: DatabaseSync,
   options: {
@@ -64,7 +84,7 @@ export function listWords(
     .prepare(`
       SELECT words.*, streak, due_on,
         coalesce(attempts, 0) AS attempts, coalesce(correct, 0) AS correct,
-        last_answered
+        last_answered, words.id IN (SELECT word_id FROM hidden) AS hidden
       FROM words
       LEFT JOIN progress ON progress.word_id = words.id
       LEFT JOIN (
@@ -84,17 +104,21 @@ export function listWords(
     learned: 0,
     due: 0,
     skipped: 0,
+    hidden: 0,
   };
   const matches: Row[] = [];
   for (const row of rows) {
     if (level !== null && Math.ceil(row.id / LEVEL_SIZE) !== level) continue;
     const own = statusOf(row, learnedAfter);
-    const due = !row.skipped && row.due_on !== null && row.due_on <= today;
-    counts.all++;
+    const due =
+      !row.hidden && !row.skipped && row.due_on !== null && row.due_on <= today;
     counts[own]++;
+    if (!row.hidden) counts.all++;
     if (due) counts.due++;
 
-    if (status === "due" ? !due : status !== "all" && status !== own) continue;
+    const wanted =
+      status === "due" ? due : status === "all" ? !row.hidden : status === own;
+    if (!wanted) continue;
     if (
       needle &&
       !fold(row.word).includes(needle) &&

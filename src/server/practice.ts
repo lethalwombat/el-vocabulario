@@ -6,6 +6,8 @@ import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 const CHOICES = 4;
 /** Wrong options are drawn from this many words of a similar rank. */
 const NEARBY = 30;
+/** A condition on a `words.id` or `word_id` column. */
+const NOT_HIDDEN = "NOT IN (SELECT word_id FROM hidden)";
 
 type Row = {
   id: number;
@@ -59,12 +61,16 @@ export function summary(db: DatabaseSync, today: string): Summary {
     .prepare(`
       SELECT
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
-          WHERE due_on <= ? AND skipped = 0) AS due,
-        (SELECT count(*) FROM words WHERE skipped = 0) AS words,
-        (SELECT count(*) FROM attempts) AS attempts,
-        (SELECT count(*) FROM attempts WHERE correct = 1) AS correct,
+          WHERE due_on <= ? AND skipped = 0 AND words.id ${NOT_HIDDEN}) AS due,
+        (SELECT count(*) FROM words
+          WHERE skipped = 0 AND id ${NOT_HIDDEN}) AS words,
+        (SELECT count(*) FROM attempts
+          WHERE word_id ${NOT_HIDDEN}) AS attempts,
+        (SELECT count(*) FROM attempts
+          WHERE correct = 1 AND word_id ${NOT_HIDDEN}) AS correct,
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
-          WHERE streak >= ? AND skipped = 0) AS learned,
+          WHERE streak >= ? AND skipped = 0 AND words.id ${NOT_HIDDEN})
+          AS learned,
         (SELECT max(at) FROM (
           SELECT answered_at AS at FROM attempts
           UNION ALL SELECT finished_at FROM sessions)) AS lastPracticeAt`)
@@ -85,7 +91,7 @@ function pickWords(
   const due = db
     .prepare(`
       SELECT words.*, streak FROM progress JOIN words ON words.id = word_id
-      WHERE due_on <= ? AND skipped = 0
+      WHERE due_on <= ? AND skipped = 0 AND words.id ${NOT_HIDDEN}
       ORDER BY due_on, words.id LIMIT ?`)
     .all(today, count) as Row[];
   const room = count - due.length;
@@ -96,7 +102,7 @@ function pickWords(
   const fresh = db
     .prepare(`
       SELECT words.*, 0 AS streak FROM words
-      WHERE skipped = 0 AND (${inLevels})
+      WHERE skipped = 0 AND id ${NOT_HIDDEN} AND (${inLevels})
         AND id NOT IN (SELECT word_id FROM progress)
       ORDER BY id LIMIT ?`)
     .all(
@@ -145,7 +151,7 @@ function wrongOptions(
     db
       .prepare(`
         SELECT words.*, 0 AS streak FROM words
-        WHERE skipped = 0 AND id <> ?
+        WHERE skipped = 0 AND id <> ? AND id ${NOT_HIDDEN}
           ${sameClass ? "AND word_class = ?" : "AND word_class <> ?"}
           AND id NOT IN (
             SELECT theirs.word_id FROM meanings AS mine

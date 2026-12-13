@@ -35,6 +35,9 @@ export function createSchema(db: DatabaseSync): void {
       finished_at INTEGER PRIMARY KEY, -- milliseconds since 1970
       finished_on TEXT NOT NULL -- YYYY-MM-DD, as progress.due_on
     );
+    CREATE TABLE IF NOT EXISTS hidden (
+      word_id INTEGER PRIMARY KEY REFERENCES words (id)
+    );
     CREATE TABLE IF NOT EXISTS settings (
       name TEXT PRIMARY KEY,
       value TEXT NOT NULL -- JSON; a missing row means the default
