@@ -1,11 +1,20 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Context, Hono } from "hono";
+import { listWords } from "./list.ts";
 import { buildSession, recordAnswer, summary } from "./practice.ts";
-import type { Mode } from "./types.ts";
+import type { Mode, StatusFilter } from "./types.ts";
 import { LEVELS } from "./words.ts";
 
 const MAX_COUNT = 100;
 const MODES: Mode[] = ["mixed", "choice", "typing"];
+const STATUSES: StatusFilter[] = [
+  "all",
+  "new",
+  "learning",
+  "learned",
+  "due",
+  "skipped",
+];
 
 function isDay(value: unknown): value is string {
   return (
@@ -45,6 +54,27 @@ export function createApp(db: DatabaseSync) {
       return bad(c, `levels must be 1 to ${LEVELS}`);
     }
     return c.json(buildSession(db, { today, levels, count, mode }));
+  });
+
+  app.get("/api/words", (c) => {
+    const today = c.req.query("today");
+    const status = (c.req.query("status") ?? "all") as StatusFilter;
+    const levelText = c.req.query("level");
+    const level = levelText ? Number(levelText) : null;
+    const offset = Number(c.req.query("offset") ?? 0);
+    const search = c.req.query("q") ?? "";
+    if (!isDay(today)) return bad(c, "today must be a date");
+    if (!STATUSES.includes(status)) return bad(c, "unknown status");
+    if (
+      level !== null &&
+      !(Number.isInteger(level) && level >= 1 && level <= LEVELS)
+    ) {
+      return bad(c, `level must be 1 to ${LEVELS}`);
+    }
+    if (!Number.isInteger(offset) || offset < 0) {
+      return bad(c, "offset must be 0 or more");
+    }
+    return c.json(listWords(db, { today, status, level, search, offset }));
   });
 
   app.post("/api/answers", async (c) => {

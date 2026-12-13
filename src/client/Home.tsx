@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Mode, Summary } from "../server/types.ts";
 import { fetchSummary } from "./api.ts";
+import { percent } from "./format.ts";
 import { MAX_COUNT, PRESETS, type Prefs } from "./prefs.ts";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -16,12 +17,6 @@ function heading(summary: Summary | null | undefined): string {
   if (summary.words === 0) return "No words yet";
   if (summary.due === 0) return "Learn new words";
   return `${summary.due} ${summary.due === 1 ? "word" : "words"} to review`;
-}
-
-/** Rounded down, so that 100% means no misses. */
-function percent(summary: Summary | null | undefined): string {
-  if (!summary?.attempts) return "–";
-  return `${Math.floor((summary.correct * 100) / summary.attempts)}%`;
 }
 
 type Props = {
@@ -69,7 +64,10 @@ export function Home({
 
   return (
     <div className="screen">
-      <p className="brand">El Vocabulario</p>
+      <div className="heading">
+        <p className="brand">El Vocabulario</p>
+        <a href="#/words">All words</a>
+      </div>
       <dl className="stats">
         <div>
           <dt>Attempts</dt>
@@ -77,7 +75,7 @@ export function Home({
         </div>
         <div>
           <dt>Correct</dt>
-          <dd>{percent(summary)}</dd>
+          <dd>{percent(summary?.correct, summary?.attempts)}</dd>
         </div>
         <div>
           <dt>Words learned</dt>

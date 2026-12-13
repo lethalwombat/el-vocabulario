@@ -90,6 +90,19 @@ button.primary {
   color: var(--indigo);
   font-weight: 600;
 }
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.heading a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0;
+  color: var(--indigo);
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -342,6 +355,85 @@ form {
 .banner button {
   padding: 0 14px;
   white-space: nowrap;
+}
+
+h1.title {
+  font-family: var(--word);
+  font-size: 32px;
+  font-weight: 400;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.filters button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  font-size: 15px;
+}
+.filters small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.control {
+  width: 100%;
+  min-height: 48px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+select.control:focus-visible {
+  outline: 3px solid #8b85e8;
+  outline-offset: 2px;
+}
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.words li {
+  border-bottom: 1px solid #e6e6f2;
+}
+.words summary {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.words summary > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.words [lang="es"] {
+  font-family: var(--word);
+  font-size: 19px;
+}
+.words dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 0 14px 3.25rem;
+  font-size: 15px;
+}
+.words dt {
+  color: var(--muted);
+}
+.words dd {
+  margin: 0;
+}
+.words .example {
+  padding: 0 0 10px 3.25rem;
 }
 
 /* Short phones: keep Start on screen without scrolling. */

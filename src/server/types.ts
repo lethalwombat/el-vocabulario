@@ -30,3 +30,33 @@ export type Summary = {
   correct: number;
   learned: number;
 };
+
+export type WordStatus = "new" | "learning" | "learned" | "skipped";
+
+/** `due` overlaps learning and learned. */
+export type StatusFilter = WordStatus | "all" | "due";
+
+export type WordItem = {
+  id: number;
+  /** With its article. */
+  spanish: string;
+  definition: string;
+  status: WordStatus;
+  level: number;
+  pos: string;
+  exampleEs: string;
+  exampleEn: string;
+  /** Both `null` until the word has been answered. */
+  dueOn: string | null;
+  streak: number | null;
+  attempts: number;
+  correct: number;
+  lastAnswered: string | null;
+};
+
+export type WordsPage = {
+  words: WordItem[];
+  /** How many match, over all pages. */
+  total: number;
+  counts: Record<StatusFilter, number>;
+};

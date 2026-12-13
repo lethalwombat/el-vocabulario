@@ -5,7 +5,7 @@ import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 /** Days until the next review after 1, 2, 3, ... correct answers in a row. */
 const GAPS = [1, 3, 7, 14, 30];
 /** Correct answers in a row before a word is learned, and typed in mixed mode. */
-const STRONG = 2;
+export const STRONG = 2;
 const CHOICES = 4;
 /** Wrong options are drawn from this many words of a similar rank. */
 const NEARBY = 30;

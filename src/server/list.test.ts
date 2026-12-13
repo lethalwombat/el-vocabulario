@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { openDatabase } from "./db.ts";
+import { listWords, PAGE_SIZE } from "./list.ts";
+import { recordAnswer } from "./practice.ts";
+import { importWords } from "./words.ts";
+
+const entry = (
+  rank: number,
+  word: string,
+  pos: string,
+  definition: string,
+) => ({
+  rank,
+  word,
+  pos,
+  definition,
+  example_es: `${word} aquí`,
+  example_en: `${definition} here`,
+});
+
+const today = "2026-03-30";
+
+// Made-up sample: the real word list is not in the repository.
+function loaded() {
+  const db = openDatabase(":memory:");
+  importWords(db, [
+    entry(1, "se", "pron", "[“reflexive” marker]"),
+    entry(2, "casa", "nf", "house, home"),
+    entry(3, "año", "nm", "year"),
+    entry(4, "árbol", "nm", "tree"),
+    entry(501, "libro", "nm", "book"),
+  ]);
+  const reply = (wordId: number, correct: boolean, day: string) =>
+    recordAnswer(db, { wordId, correct, today: day });
+  // casa: learned, not due. año: learning, due. árbol and libro: new.
+  reply(2, true, "2026-03-28");
+  reply(2, true, "2026-03-29");
+  reply(3, false, "2026-03-29");
+  return db;
+}
+
+const list = (overrides: Partial<Parameters<typeof listWords>[1]> = {}) =>
+  listWords(loaded(), {
+    today,
+    status: "all",
+    level: null,
+    search: "",
+    offset: 0,
+    ...overrides,
+  });
+const ids = (page: { words: { id: number }[] }) => page.words.map((w) => w.id);
+
+describe("listWords", () => {
+  it("lists every word by rank with a count for each status", () => {
+    const page = list();
+
+    expect(ids(page)).toEqual([1, 2, 3, 4, 501]);
+    expect(page.total).toBe(5);
+    expect(page.counts).toEqual({
+      all: 5,
+      new: 2,
+      learning: 1,
+      learned: 1,
+      due: 1,
+      skipped: 1,
+    });
+  });
+
+  it("shows a word's schedule and answer history", () => {
+    expect(list().words[1]).toMatchObject({
+      spanish: "la casa",
+      status: "learned",
+      level: 1,
+      dueOn: "2026-04-01",
+      streak: 2,
+      attempts: 2,
+      correct: 2,
+      lastAnswered: "2026-03-29",
+    });
+  });
+
+  it("leaves schedule and history empty for a new word", () => {
+    expect(list({ search: "libro" }).words[0]).toMatchObject({
+      status: "new",
+      level: 2,
+      dueOn: null,
+      streak: null,
+      attempts: 0,
+      lastAnswered: null,
+    });
+  });
+
+  it.each([
+    ["new", [4, 501]],
+    ["learning", [3]],
+    ["learned", [2]],
+    ["due", [3]],
+    ["skipped", [1]],
+  ] as const)("filters by %s", (status, expected) => {
+    expect(ids(list({ status }))).toEqual(expected);
+  });
+
+  it("searches both languages, ignoring case and accents", () => {
+    expect(ids(list({ search: "ANO" }))).toEqual([3]);
+    expect(ids(list({ search: "arbol" }))).toEqual([4]);
+    expect(ids(list({ search: "Home" }))).toEqual([2]);
+  });
+
+  it("counts within the level, whatever the search", () => {
+    const page = list({ level: 2, search: "nothing" });
+
+    expect(page.total).toBe(0);
+    expect(page.counts).toMatchObject({ all: 1, new: 1 });
+  });
+
+  it("returns one page at a time", () => {
+    const db = openDatabase(":memory:");
+    importWords(
+      db,
+      Array.from({ length: PAGE_SIZE + 2 }, (_, i) =>
+        entry(i + 1, `palabra${i}`, "nf", "word"),
+      ),
+    );
+    const options = { today, status: "all", level: null, search: "" } as const;
+
+    expect(listWords(db, { ...options, offset: 0 }).words).toHaveLength(
+      PAGE_SIZE,
+    );
+    expect(ids(listWords(db, { ...options, offset: PAGE_SIZE }))).toEqual([
+      PAGE_SIZE + 1,
+      PAGE_SIZE + 2,
+    ]);
+  });
+});
+
+describe("GET /api/words", () => {
+  const get = (query: string) =>
+    createApp(loaded()).request(`/api/words?${query}`);
+
+  it("serves a filtered page", async () => {
+    const res = await get(`today=${today}&status=due&level=1&q=a&offset=0`);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ total: 1, words: [{ id: 3 }] });
+  });
+
+  it("needs only the date", async () => {
+    const res = await get(`today=${today}`);
+
+    expect(await res.json()).toMatchObject({ total: 5 });
+  });
+
+  it.each([
+    "status=all",
+    `today=${today}&status=other`,
+    `today=${today}&level=11`,
+    `today=${today}&offset=-1`,
+  ])("rejects %s", async (query) => {
+    expect((await get(query)).status).toBe(400);
+  });
+});

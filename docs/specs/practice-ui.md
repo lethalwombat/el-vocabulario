@@ -77,7 +77,8 @@ list, with spaced repetition deciding what comes up.
 ## Not included
 
 Audio, progress statistics beyond the [start page
-metrics](start-page-metrics.md), streaks, a word browser, dark theme, offline use.
+metrics](start-page-metrics.md), streaks, dark theme, offline use. A read-only
+word browser was added later: [words page](words-page.md).
 
 ## Dependencies
 
