@@ -76,6 +76,28 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
     : "Retry";
   const isTyped = question.kind === "typed";
 
+  const feedback = (
+    <div className="feedback" aria-live="polite">
+      {result && <Note question={question} result={result} />}
+      {done && (
+        <div className="example">
+          <p lang="es">{question.exampleEs}</p>
+          <p className="hint">{question.exampleEn}</p>
+        </div>
+      )}
+    </div>
+  );
+  const next = (
+    <button
+      ref={forward}
+      type="button"
+      className={done ? "primary" : "primary unseen"}
+      onClick={onNext}
+    >
+      Continue
+    </button>
+  );
+
   return (
     <div className={isTyped ? "screen typing" : "screen"}>
       <div className="top">
@@ -119,76 +141,65 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
       </div>
 
       {isTyped ? (
-        <form onSubmit={check}>
-          <input
-            ref={input}
-            className="field"
-            lang="es"
-            aria-label="Your answer in Spanish"
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            readOnly={done}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-          {!done && (
-            <>
-              <div className="keys">
-                {KEYS.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    // Keeps the on-screen keyboard open.
-                    onPointerDown={(e) => e.preventDefault()}
-                    onClick={() => addKey(key)}
-                  >
-                    {key}
-                  </button>
-                ))}
-              </div>
-              <button type="submit" className="primary">
-                Check
-              </button>
-            </>
-          )}
-        </form>
+        <>
+          <form onSubmit={check}>
+            <input
+              ref={input}
+              className="field"
+              lang="es"
+              aria-label="Your answer in Spanish"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
+              readOnly={done}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+            {!done && (
+              <>
+                <div className="keys">
+                  {KEYS.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      // Keeps the on-screen keyboard open.
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => addKey(key)}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" className="primary">
+                  Check
+                </button>
+              </>
+            )}
+          </form>
+          {feedback}
+          {done && next}
+        </>
       ) : (
-        <div className="options">
-          {question.options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={`option${done && option === question.answer ? " right" : done && option === picked ? " wrong" : ""}`}
-              onClick={() => pick(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div aria-live="polite">
-        {result && <Note question={question} result={result} />}
-        {done && (
-          <div className="example">
-            <p lang="es">{question.exampleEs}</p>
-            <p className="hint">{question.exampleEn}</p>
+        // Feedback goes above the options, and Continue keeps its place while
+        // hidden, so that answering does not move the options.
+        <>
+          {feedback}
+          <div className="options">
+            {question.options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`option${done && option === question.answer ? " right" : done && option === picked ? " wrong" : ""}`}
+                onClick={() => pick(option)}
+              >
+                {option}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
-
-      {done && (
-        <button
-          ref={forward}
-          type="button"
-          className="primary"
-          onClick={onNext}
-        >
-          Continue
-        </button>
+          {next}
+        </>
       )}
     </div>
   );
