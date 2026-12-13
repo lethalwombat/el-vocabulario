@@ -61,7 +61,7 @@ function levelWords(db: DatabaseSync): number[] {
   const rows = db
     .prepare(`
       SELECT (id - 1) / ${LEVEL_SIZE} + 1 AS level, count(*) AS words
-      FROM words WHERE id ${NOT_HIDDEN} GROUP BY level`)
+      FROM words WHERE skipped = 0 AND id ${NOT_HIDDEN} GROUP BY level`)
     .all() as { level: number; words: number }[];
   const counts = new Map(rows.map((row) => [row.level, row.words]));
   return Array.from({ length: LEVELS }, (_, i) => counts.get(i + 1) ?? 0);

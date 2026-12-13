@@ -43,7 +43,7 @@ export type Settings = {
 export type Summary = {
   due: number;
   words: number;
-  /** Words in each level, hidden ones left out. Level 1 is first. */
+  /** Words that can be asked in each level. Level 1 is first. */
   levelWords: number[];
   /** All-time, first answers only. */
   attempts: number;

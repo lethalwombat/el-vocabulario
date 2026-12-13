@@ -262,7 +262,7 @@ describe("hidden words", () => {
     expect(summary(db, today)).toEqual({
       due: 0,
       words: 6,
-      levelWords: [6, 1, ...Array(8).fill(0)],
+      levelWords: [5, 1, ...Array(8).fill(0)],
       attempts: 0,
       correct: 0,
       learned: 0,
@@ -275,12 +275,12 @@ describe("hidden words", () => {
     expect(summary(db, today)).toEqual(before);
   });
 
-  it("are left out of the word count of their level", () => {
+  it("are left out of their level count, as skipped words are", () => {
     const db = loaded();
     const empty = Array(8).fill(0);
-    expect(summary(db, today).levelWords).toEqual([7, 1, ...empty]);
-    setHidden(db, 3, true);
     expect(summary(db, today).levelWords).toEqual([6, 1, ...empty]);
+    setHidden(db, 3, true);
+    expect(summary(db, today).levelWords).toEqual([5, 1, ...empty]);
   });
 
   it("count a late answer only once unhidden", () => {

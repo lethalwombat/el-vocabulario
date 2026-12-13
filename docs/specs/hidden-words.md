@@ -14,7 +14,7 @@ A hidden word:
 - is never asked, whether it is due or new;
 - is left out of every figure on the start page: words to review, attempts,
   share correct and words learned;
-- is left out of the word count under the level buttons;
+- is left out of the word count under the level buttons, as skipped words are;
 - is never a wrong option in multiple choice;
 - is still accepted when typed as a synonym of another word.
 
