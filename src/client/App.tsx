@@ -1,7 +1,14 @@
-import { useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { fetchSession, fetchSettings, today } from "./api.ts";
 import { Home } from "./Home.tsx";
 import { enterFrom } from "./motion.ts";
+import { isHome, openPractice, PRACTICE, screenFor, subscribe } from "./nav.ts";
+import { Problem } from "./Problem.tsx";
 import { loadPrefs, type Prefs, savePrefs } from "./prefs.ts";
 import { Quiz } from "./Quiz.tsx";
 import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
@@ -9,12 +16,6 @@ import { Settings } from "./Settings.tsx";
 import { Summary } from "./Summary.tsx";
 import { createSaver } from "./saver.ts";
 import { Words } from "./Words.tsx";
-
-/** The hash is the only routing: reload and the back button just work. */
-function subscribe(onChange: () => void) {
-  addEventListener("hashchange", onChange);
-  return () => removeEventListener("hashchange", onChange);
-}
 
 export function App() {
   const [prefs, setPrefs] = useState(loadPrefs);
@@ -40,8 +41,13 @@ export function App() {
         fetchSession(prefs),
         fetchSettings(),
       ]);
-      if (questions.length) setRun(startRun(questions, settings));
-      else {
+      if (questions.length) {
+        // Not if another page was opened while this loaded.
+        if (isHome(location.hash) || location.hash === PRACTICE) {
+          openPractice();
+          setRun(startRun(questions, settings));
+        }
+      } else {
         setRun(null);
         setProblem("Nothing to practise. Choose more levels.");
       }
@@ -60,16 +66,23 @@ export function App() {
     setRun(answer(run, correct));
   }
 
-  const home = () => setRun(null);
+  // Leaving the session's address ends it, however it was left.
+  useEffect(() => {
+    if (hash === PRACTICE) return;
+    setRun(null);
+    setProblem("");
+  }, [hash]);
 
-  const screen =
-    hash === "#/words" || hash === "#/settings"
-      ? hash.slice(2)
-      : !run
-        ? "home"
-        : run.index < run.queue.length
-          ? `quiz:${run.index}`
-          : "summary";
+  const screen = screenFor(hash, run);
+  // A session does not survive a reload, so neither does its address.
+  useEffect(() => {
+    if (screen === "home" && location.hash === PRACTICE) {
+      history.replaceState(null, "", "#/");
+    }
+  }, [screen]);
+  useLayoutEffect(() => {
+    if (screen) window.scrollTo(0, 0);
+  }, [screen]);
   // Kept until the screen changes, so that a re-render doesn't replay it.
   const [shown, setShown] = useState({ screen, enter: "none" });
   if (shown.screen !== screen) {
@@ -79,18 +92,17 @@ export function App() {
   return (
     <main className="app" data-enter={shown.enter}>
       {unsaved && (
-        <div className="banner" role="alert">
-          <span>Your last answers aren’t saved yet.</span>
-          <button type="button" onClick={() => void saver.flush()}>
-            Save again
-          </button>
-        </div>
+        <Problem
+          message="Your last answers aren’t saved yet."
+          retry="Save again"
+          onRetry={() => void saver.flush()}
+        />
       )}
-      {hash === "#/words" ? (
+      {screen === "words" ? (
         <Words flush={saver.flush} />
-      ) : hash === "#/settings" ? (
+      ) : screen === "settings" ? (
         <Settings flush={saver.flush} />
-      ) : !run ? (
+      ) : screen === "home" || !run ? (
         <Home
           prefs={prefs}
           flush={saver.flush}
@@ -99,21 +111,19 @@ export function App() {
           starting={starting}
           problem={problem}
         />
-      ) : run.index < run.queue.length ? (
+      ) : screen === "summary" ? (
+        <Summary
+          run={run}
+          onAgain={start}
+          starting={starting}
+          problem={problem}
+        />
+      ) : (
         <Quiz
           key={run.index}
           run={run}
           onAnswer={record}
           onNext={() => setRun(advance(run))}
-          onQuit={home}
-        />
-      ) : (
-        <Summary
-          run={run}
-          onAgain={start}
-          onDone={home}
-          starting={starting}
-          problem={problem}
         />
       )}
     </main>

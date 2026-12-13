@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { StatusFilter, WordItem, WordsPage } from "../server/types.ts";
 import { fetchWords } from "./api.ts";
 import { formatDay, percent } from "./format.ts";
+import { Problem } from "./Problem.tsx";
+import { PageBar } from "./TopBar.tsx";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 const STATUSES: [StatusFilter, string][] = [
@@ -12,6 +14,7 @@ const STATUSES: [StatusFilter, string][] = [
   ["due", "Due"],
   ["skipped", "Skipped"],
 ];
+const PLACEHOLDERS = [1, 2, 3, 4, 5, 6];
 const NAMES = Object.fromEntries(STATUSES) as Record<StatusFilter, string>;
 
 function Word({ word }: { word: WordItem }) {
@@ -25,6 +28,7 @@ function Word({ word }: { word: WordItem }) {
             <span className="hint">{word.definition}</span>
           </span>
           <span className="hint">{NAMES[word.status]}</span>
+          <span className="turn" aria-hidden="true" />
         </summary>
         <div className="example">
           <p lang="es">{word.exampleEs}</p>
@@ -56,33 +60,50 @@ type Props = {
   flush: () => Promise<void>;
 };
 
+/** Kept until the app is reloaded, so that coming back shows it at once. */
+const kept: {
+  status: StatusFilter;
+  level: number | null;
+  search: string;
+  /** With the filters it was loaded for. */
+  page?: WordsPage & { filters: string };
+} = { status: "all", level: null, search: "" };
+
 export function Words({ flush }: Props) {
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [level, setLevel] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState<WordsPage>();
+  const [status, setStatus] = useState(kept.status);
+  const [level, setLevel] = useState(kept.level);
+  const [search, setSearch] = useState(kept.search);
+  const [page, setPage] = useState(kept.page);
+  const filters = JSON.stringify([status, level, search]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   /** Changes with the filters, so that late replies are dropped. */
   const latest = useRef(0);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
-  async function load(offset: number) {
+  /** Fetches the words from `offset`, and on until `until` are shown. */
+  async function load(offset: number, until = 0) {
     const request = latest.current;
     setLoading(true);
     setFailed(false);
     try {
       await flush();
-      const next = await fetchWords({ status, level, search, offset });
+      const query = { status, level, search };
+      const next = await fetchWords({ ...query, offset });
+      let { words } = next;
+      while (offset + words.length < Math.min(until, next.total)) {
+        const more = await fetchWords({
+          ...query,
+          offset: offset + words.length,
+        });
+        if (!more.words.length) break;
+        words = [...words, ...more.words];
+      }
       if (request !== latest.current) return;
-      setPage((shown) =>
-        offset && shown
-          ? { ...next, words: [...shown.words, ...next.words] }
-          : next,
-      );
+      setPage((old) => ({
+        ...next,
+        filters,
+        words: offset && old ? [...old.words, ...words] : words,
+      }));
     } catch {
       if (request !== latest.current) return;
       setFailed(true);
@@ -90,24 +111,26 @@ export function Words({ flush }: Props) {
     setLoading(false);
   }
 
+  // A list for other filters must not stay on screen.
+  const current = page?.filters === filters ? page : undefined;
+  const shown = current?.words.length ?? 0;
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: load reads exactly these filters
   useEffect(() => {
-    // A list for other filters must not stay on screen.
-    setPage((shown) => shown && { ...shown, words: [], total: 0 });
-    void load(0);
+    Object.assign(kept, { status, level, search });
+    void load(0, shown);
     return () => {
       latest.current++;
     };
   }, [status, level, search]);
 
-  const shown = page?.words.length ?? 0;
+  useEffect(() => {
+    kept.page = page;
+  }, [page]);
 
   return (
     <div className="screen">
-      <div className="heading">
-        <h1 className="title">Words</h1>
-        <a href="#/">Back</a>
-      </div>
+      <PageBar title="Words" />
       <fieldset className="filters" aria-label="Status">
         {STATUSES.map(([value, name]) => (
           <button
@@ -144,28 +167,37 @@ export function Words({ flush }: Props) {
         onChange={(e) => setSearch(e.target.value)}
       />
       <p className="hint" role="status">
-        {loading
-          ? "Loading"
-          : !failed &&
-            (page?.total
-              ? `${shown.toLocaleString("en")} of ${page.total.toLocaleString("en")} words`
-              : "No words match")}
+        {!loading && !failed && current
+          ? current.total
+            ? `${shown.toLocaleString("en")} of ${current.total.toLocaleString("en")} words`
+            : "No words match"
+          : "\u00a0"}
       </p>
-      <ul className="words">
-        {page?.words.map((word) => (
+      <ul className="words" aria-busy={loading}>
+        {current?.words.map((word) => (
           <Word key={word.id} word={word} />
         ))}
+        {!current &&
+          !failed &&
+          PLACEHOLDERS.map((n) => (
+            <li key={n} className="row-ph" aria-hidden="true">
+              <span className="ph" />
+            </li>
+          ))}
       </ul>
       {failed && (
-        <>
-          <p role="alert">Couldn’t load the words.</p>
-          <button type="button" onClick={() => void load(shown)}>
-            Try again
-          </button>
-        </>
+        <Problem
+          message="Couldn’t load the words."
+          onRetry={() => void load(shown)}
+        />
       )}
-      {!failed && page && shown < page.total && (
-        <button type="button" disabled={loading} onClick={() => load(shown)}>
+      {!failed && current && shown < current.total && (
+        <button
+          type="button"
+          className="secondary"
+          disabled={loading}
+          onClick={() => load(shown)}
+        >
           Show more
         </button>
       )}

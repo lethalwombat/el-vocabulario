@@ -9,7 +9,9 @@ import type { Question } from "../server/types.ts";
 import { type Grade, grade } from "./grade.ts";
 import { Mark } from "./Mark.tsx";
 import { isDoubleTap } from "./motion.ts";
+import { Progress } from "./Progress.tsx";
 import { isFirstTry, type Run } from "./run.ts";
+import { Leave, TopBar } from "./TopBar.tsx";
 
 const KEYS = ["á", "é", "í", "ó", "ú", "ñ", "ü"];
 
@@ -19,11 +21,10 @@ type Props = {
   run: Run;
   onAnswer: (correct: boolean) => void;
   onNext: () => void;
-  onQuit: () => void;
 };
 
 /** One question. The parent remounts it for each, which resets its state. */
-export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
+export function Quiz({ run, onAnswer, onNext }: Props) {
   // Captured once: a miss appends to the queue while this one is on screen.
   const [question] = useState(() => run.queue[run.index] as Question);
   const [typed, setTyped] = useState("");
@@ -109,28 +110,11 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
 
   return (
     <div className={isTyped ? "screen typing" : "screen"}>
-      <div className="top">
-        <button
-          type="button"
-          className="close"
-          aria-label="End session"
-          onClick={onQuit}
-        >
-          ×
-        </button>
-        <div
-          className={run.total > 25 ? "bar dense" : "bar"}
-          aria-hidden="true"
-        >
-          {run.queue.slice(0, run.total).map((q, i) => (
-            <div
-              key={q.id}
-              className={`seg ${run.marks[i] === true ? "ok" : run.marks[i] === false ? "miss" : i === run.index ? "now" : ""}`}
-            />
-          ))}
-        </div>
+      <TopBar>
+        <Leave icon="close" label="End session" />
+        <Progress run={run} />
         <p className="hint">{counter}</p>
-      </div>
+      </TopBar>
 
       <div className="prompt">
         <h1
