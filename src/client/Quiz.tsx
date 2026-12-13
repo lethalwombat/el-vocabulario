@@ -42,7 +42,12 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
   function check(event: FormEvent) {
     event.preventDefault();
     if (done || !typed.trim()) return;
-    const next = grade(typed, question.expected, question.synonyms);
+    const next = grade(
+      typed,
+      question.expected,
+      question.synonyms,
+      run.settings,
+    );
     // One retry for a typo.
     if (next === "near" && result === "near") settle("wrong");
     else if (next === "near") setResult("near");

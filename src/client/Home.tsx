@@ -66,7 +66,10 @@ export function Home({
     <div className="screen">
       <div className="heading">
         <p className="brand">El Vocabulario</p>
-        <a href="#/words">All words</a>
+        <nav>
+          <a href="#/words">All words</a>
+          <a href="#/settings">Settings</a>
+        </nav>
       </div>
       <dl className="stats">
         <div>

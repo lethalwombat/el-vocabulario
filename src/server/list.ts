@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { STRONG } from "./practice.ts";
+import { loadSettings } from "./settings.ts";
 import type { StatusFilter, WordItem, WordStatus, WordsPage } from "./types.ts";
 import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 
@@ -24,18 +24,18 @@ type Row = {
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-function statusOf(row: Row): WordStatus {
+function statusOf(row: Row, learnedAfter: number): WordStatus {
   if (row.skipped) return "skipped";
   if (row.streak === null) return "new";
-  return row.streak >= STRONG ? "learned" : "learning";
+  return row.streak >= learnedAfter ? "learned" : "learning";
 }
 
-function toItem(row: Row): WordItem {
+function toItem(row: Row, learnedAfter: number): WordItem {
   return {
     id: row.id,
     spanish: displayWord(row.word, articleFor(row.pos)),
     definition: row.definition,
-    status: statusOf(row),
+    status: statusOf(row, learnedAfter),
     level: Math.ceil(row.id / LEVEL_SIZE),
     pos: row.pos,
     exampleEs: row.example_es,
@@ -75,6 +75,7 @@ export function listWords(
       ORDER BY words.id`)
     .all() as Row[];
 
+  const { learnedAfter } = loadSettings(db);
   const needle = fold(search.trim());
   const counts: Record<StatusFilter, number> = {
     all: 0,
@@ -87,7 +88,7 @@ export function listWords(
   const matches: Row[] = [];
   for (const row of rows) {
     if (level !== null && Math.ceil(row.id / LEVEL_SIZE) !== level) continue;
-    const own = statusOf(row);
+    const own = statusOf(row, learnedAfter);
     const due = !row.skipped && row.due_on !== null && row.due_on <= today;
     counts.all++;
     counts[own]++;
@@ -105,7 +106,9 @@ export function listWords(
   }
 
   return {
-    words: matches.slice(offset, offset + PAGE_SIZE).map(toItem),
+    words: matches
+      .slice(offset, offset + PAGE_SIZE)
+      .map((row) => toItem(row, learnedAfter)),
     total: matches.length,
     counts,
   };

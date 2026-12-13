@@ -1,11 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { Answer, Mode, Question, Summary } from "./types.ts";
+import { loadSettings } from "./settings.ts";
+import type { Answer, Mode, Question, Settings, Summary } from "./types.ts";
 import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 
-/** Days until the next review after 1, 2, 3, ... correct answers in a row. */
-const GAPS = [1, 3, 7, 14, 30];
-/** Correct answers in a row before a word is learned, and typed in mixed mode. */
-export const STRONG = 2;
 const CHOICES = 4;
 /** Wrong options are drawn from this many words of a similar rank. */
 const NEARBY = 30;
@@ -38,7 +35,7 @@ export function summary(db: DatabaseSync, today: string): Summary {
         (SELECT count(*) FROM attempts WHERE correct = 1) AS correct,
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
           WHERE streak >= ? AND skipped = 0) AS learned`)
-    .get(today, STRONG) as Summary;
+    .get(today, loadSettings(db).learnedAfter) as Summary;
 }
 
 /** Due reviews first, then new words from the chosen levels by frequency. */
@@ -135,12 +132,15 @@ function toQuestion(
   db: DatabaseSync,
   row: Row,
   mode: Mode,
+  settings: Settings,
   random: () => number,
 ): Question {
-  const strong = row.streak >= STRONG;
-  const typed = mode === "typing" || (mode === "mixed" && strong);
+  const typed =
+    mode === "typing" ||
+    (mode === "mixed" && row.streak >= settings.typedAfter);
   // Typing is always into Spanish; choice turns round once a word is known.
-  const direction = typed || strong ? "en-es" : "es-en";
+  const direction =
+    typed || row.streak >= settings.reverseAfter ? "en-es" : "es-en";
   const spanish = (r: Row) => displayWord(r.word, articleFor(r.pos));
   const answerText = (r: Row) =>
     direction === "es-en" ? r.definition : spanish(r);
@@ -171,7 +171,10 @@ export function buildSession(
 ): Question[] {
   const { today, levels, count, mode } = options;
   const rows = pickWords(db, today, levels, count);
-  return shuffle(rows, random).map((row) => toQuestion(db, row, mode, random));
+  const settings = loadSettings(db);
+  return shuffle(rows, random).map((row) =>
+    toQuestion(db, row, mode, settings, random),
+  );
 }
 
 /**
@@ -191,7 +194,9 @@ export function recordAnswer(
   if (previous && previous.due_on > today) return true;
 
   const streak = correct ? (previous?.streak ?? 0) + 1 : 0;
-  const gap = GAPS[Math.min(Math.max(streak, 1), GAPS.length) - 1] as number;
+  const { gaps } = loadSettings(db);
+  // The first gap follows a miss too, and the last one repeats.
+  const gap = gaps[Math.min(Math.max(streak, 1), gaps.length) - 1] as number;
   // Together, so that a result sent again after a failure counts once.
   db.exec("BEGIN IMMEDIATE");
   try {

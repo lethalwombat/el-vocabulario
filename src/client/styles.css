@@ -96,6 +96,10 @@ button.primary {
   justify-content: space-between;
   gap: 12px;
 }
+.heading nav {
+  display: flex;
+  gap: 16px;
+}
 .heading a {
   display: flex;
   align-items: center;
@@ -434,6 +438,31 @@ select.control:focus-visible {
 }
 .words .example {
   padding: 0 0 10px 3.25rem;
+}
+
+form.settings {
+  gap: 24px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.setting > :first-child {
+  flex: 1;
+}
+.control.number {
+  width: 5rem;
+  text-align: center;
+}
+.setting button {
+  padding: 0 14px;
+}
+.setting input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--indigo);
 }
 
 /* Short phones: keep Start on screen without scrolling. */
