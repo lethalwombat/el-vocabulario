@@ -1,0 +1,20 @@
+# Runs the image on this machine only: `docker compose up --build`.
+# Azure runs the image without this file, so nothing here reaches a deployment.
+name: el-vocabulario
+
+services:
+  app:
+    build: .
+    # Without Litestream, which needs Azure storage. The volume keeps the data.
+    command: ["node", "src/server/main.ts"]
+    environment:
+      # Plain http, so the cookie must not be HTTPS-only.
+      NODE_ENV: development
+      # Public, and only for this machine. Never add it to the Dockerfile.
+      APP_PASSWORD: ${APP_PASSWORD:-local-only-password}
+    # Reachable from this machine alone, not from the network.
+    ports: ["127.0.0.1:${APP_PORT:-3000}:3000"]
+    volumes: ["data:/data"]
+
+volumes:
+  data:

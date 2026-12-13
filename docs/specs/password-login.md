@@ -53,6 +53,8 @@ there is one password and no accounts. This builds what
 ## Also changes
 
 - `compose.smoke.yaml` sets a test password.
+- `compose.yaml` runs the image locally, on `127.0.0.1` only, with a default
+  password. The image itself has none.
 - `architecture.md`, `README.md` and `CLAUDE.md` describe the login.
 
 ## Not included
