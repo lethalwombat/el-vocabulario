@@ -3,6 +3,7 @@ import type { Question } from "../server/types.ts";
 import { goHome } from "./nav.ts";
 import { Problem } from "./Problem.tsx";
 import { Progress } from "./Progress.tsx";
+import { Reveal } from "./Reveal.tsx";
 import { gains, type Run } from "./run.ts";
 import { Score } from "./Score.tsx";
 import { Leave, TopBar } from "./TopBar.tsx";
@@ -67,7 +68,7 @@ export function Summary({ run, onAgain, starting, problem }: Props) {
         </section>
       )}
       <div className="spacer" />
-      {problem && <Problem message={problem} />}
+      <Reveal>{problem && <Problem message={problem} />}</Reveal>
       <button
         type="button"
         className="primary"

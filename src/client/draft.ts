@@ -32,6 +32,12 @@ export const fromDraft = (draft: Draft): Values => ({
   gaps: draft.gaps.map((gap) => Number(gap.days)),
 });
 
+/** The draft without the steps that were removed. */
+export const without = (draft: Draft, removed: number[]): Draft => ({
+  ...draft,
+  gaps: draft.gaps.filter((gap) => !removed.includes(gap.key)),
+});
+
 /** Whether saving the draft would change what is stored. */
 export function hasChanges(draft: Draft, stored: Values): boolean {
   const next = fromDraft(draft);

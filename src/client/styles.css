@@ -45,7 +45,8 @@ p {
     max(20px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  --gap: 12px;
+  gap: var(--gap);
   /* Screens slide in from the side. */
   overflow-x: clip;
 }
@@ -53,7 +54,28 @@ p {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  --gap: 20px;
+  gap: var(--gap);
+}
+/*
+ * Folds to nothing, taking its share of the parent's `--gap` with it. The inner
+ * box has room around it for focus outlines, which it would otherwise clip.
+ */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+  margin: -5px;
+  padding: 5px;
+}
+.fold.shut {
+  grid-template-rows: 0fr;
+  margin-top: calc(-1 * var(--gap, 0px));
+  opacity: 0;
+  visibility: hidden;
 }
 .spacer {
   flex: 1;
@@ -218,7 +240,7 @@ h1.headline {
 
 /* Compact, so that Check stays above the on-screen keyboard. */
 .screen.typing {
-  gap: 12px;
+  --gap: 12px;
 }
 .typing .prompt {
   padding-top: 0;
@@ -237,7 +259,8 @@ fieldset {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  --gap: 8px;
+  gap: var(--gap);
 }
 legend,
 h2 {
@@ -376,7 +399,8 @@ button.option.wrong {
 form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  --gap: 14px;
+  gap: var(--gap);
 }
 .field {
   width: 100%;
@@ -649,9 +673,17 @@ select.control:focus-visible {
   list-style: none;
   margin: 0;
   padding: 0;
+  --gap: 0px;
 }
 .words li {
   border-bottom: 1px solid var(--line);
+}
+.words li.shut {
+  border-color: transparent;
+}
+/* The previous list, while the one for new filters loads. */
+.words[data-stale] {
+  opacity: 0.5;
 }
 /* As tall as a word, so that the list arrives without a jump. */
 .words li.row-ph {
@@ -674,21 +706,21 @@ select.control:focus-visible {
   /* A chevron fills half its box, so this centres what is seen. */
   translate: 0 -2px;
 }
-.words details[open] .turn {
+.words [aria-expanded="true"] .turn {
   transform: rotate(225deg);
   translate: 0 2px;
 }
-.words summary {
+.words .head {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-  list-style: none;
   align-items: baseline;
   gap: 8px;
-  border-radius: var(--radius);
+  width: 100%;
+  border: 0;
   padding: 12px var(--inset);
-  cursor: pointer;
+  text-align: left;
 }
-.words summary > span:nth-child(2) {
+.words .head > span:nth-child(2) {
   display: flex;
   flex-direction: column;
   overflow-wrap: anywhere;
@@ -700,7 +732,7 @@ select.control:focus-visible {
   gap: 8px;
 }
 /* Inside the row, clear of the lines above and below. */
-.words summary:focus-visible {
+.words .head:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -732,12 +764,15 @@ select.control:focus-visible {
   gap: 8px;
   padding: 0 var(--inset) 14px calc(var(--inset) + 3.25rem);
 }
-.actions .problem {
+.words .actions {
+  --gap: 8px;
+}
+.actions .fold {
   align-self: stretch;
 }
 
 form.settings {
-  gap: 24px;
+  --gap: 24px;
 }
 .setting {
   display: flex;
@@ -758,12 +793,15 @@ form.settings {
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  --gap: 8px;
+  gap: var(--gap);
   margin-top: -12px;
   padding: 12px 0 max(4px, env(safe-area-inset-bottom));
   background: #fff;
 }
+/* Keeps its space, so that the bar doesn't grow when the text arrives. */
 .saved {
+  min-height: 1.5em;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -817,7 +855,7 @@ input[role="switch"]:disabled {
 /* Short phones: keep Start on screen without scrolling. */
 @media (max-height: 700px) {
   .screen {
-    gap: 12px;
+    --gap: 12px;
   }
   .prompt {
     padding-top: 0;
@@ -867,7 +905,7 @@ input[role="switch"]:disabled {
 }
 @media (max-height: 420px) {
   .screen.typing {
-    gap: 8px;
+    --gap: 8px;
   }
   .typing form {
     gap: 8px;

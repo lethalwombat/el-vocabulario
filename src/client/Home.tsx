@@ -5,6 +5,7 @@ import { Elapsed } from "./Elapsed.tsx";
 import { Figure } from "./Figure.tsx";
 import { Problem } from "./Problem.tsx";
 import { MAX_COUNT, PRESETS, type Prefs } from "./prefs.ts";
+import { Reveal } from "./Reveal.tsx";
 import { TopBar } from "./TopBar.tsx";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -158,7 +159,8 @@ export function Home({
           </dd>
         </div>
       </dl>
-      <div className="prompt">
+      {/* Replaced when the figures arrive, which fades the text in. */}
+      <div className="prompt" key={summary ? "loaded" : "waiting"}>
         <h1 className="word headline" aria-busy={waiting}>
           {summary ? heading(summary) : waiting && <span className="ph" />}
         </h1>
@@ -232,8 +234,10 @@ export function Home({
           />
         </div>
       </fieldset>
-      {failed && <Problem message="Can’t reach the server." onRetry={load} />}
-      {problem && <Problem message={problem} />}
+      <Reveal>
+        {failed && <Problem message="Can’t reach the server." onRetry={load} />}
+      </Reveal>
+      <Reveal>{problem && <Problem message={problem} />}</Reveal>
       <button
         type="button"
         className="primary"

@@ -10,6 +10,13 @@ export function enterFrom(previous: string, screen: string): Enter {
   return screen === "home" ? "back" : "forward";
 }
 
+/**
+ * Resolves when the element's own transitions and animations have ended or been
+ * cancelled, at once if it has none. So that no length is repeated here.
+ */
+export const settled = (element: Element) =>
+  Promise.allSettled(element.getAnimations().map((a) => a.finished));
+
 const DOUBLE_TAP_MS = 300;
 
 /** So that a double tap on an answer can't skip its feedback. */

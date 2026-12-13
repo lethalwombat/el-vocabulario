@@ -11,6 +11,7 @@ import { isHome, openPractice, PRACTICE, screenFor, subscribe } from "./nav.ts";
 import { Problem } from "./Problem.tsx";
 import { loadPrefs, type Prefs, savePrefs } from "./prefs.ts";
 import { Quiz } from "./Quiz.tsx";
+import { Reveal } from "./Reveal.tsx";
 import { advance, answer, isFirstTry, type Run, startRun } from "./run.ts";
 import { Settings } from "./Settings.tsx";
 import { Summary } from "./Summary.tsx";
@@ -106,13 +107,15 @@ export function App() {
 
   return (
     <main className="app" data-enter={shown.enter}>
-      {unsaved && (
-        <Problem
-          message="Your last answers aren’t saved yet."
-          retry="Save again"
-          onRetry={() => void saver.flush()}
-        />
-      )}
+      <Reveal>
+        {unsaved && (
+          <Problem
+            message="Your last answers aren’t saved yet."
+            retry="Save again"
+            onRetry={() => void saver.flush()}
+          />
+        )}
+      </Reveal>
       {screen === "words" ? (
         <Words flush={saver.flush} />
       ) : screen === "settings" ? (
