@@ -26,7 +26,28 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          plugin_marketplaces: https://github.com/anthropics/claude-plugins-official.git
-          plugins: code-review@claude-plugins-official
-          prompt: /code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}
-          claude_args: --allowedTools "mcp__github_inline_comment__create_inline_comment"
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+
+            Read the description (gh pr view) and the whole diff (gh pr diff).
+            Read CLAUDE.md, and for each changed file read as much of the
+            surrounding code and its callers as you need to judge the change.
+            Do the review yourself, without subagents. Review every pull request,
+            however small it looks.
+
+            Report real bugs and clear CLAUDE.md violations, including bugs that
+            only appear with particular inputs, state or timing. For each, say
+            what goes wrong and when. Skip style preferences and anything the
+            linter or type checker would catch.
+
+            Post each finding as an inline comment with
+            mcp__github_inline_comment__create_inline_comment and confirmed: true.
+
+            Then always post one summary with gh pr comment, containing:
+            - the number of findings, and any that could not be posted inline
+            - "Files reviewed:" followed by every file whose diff you read
+            - "Not reviewed:" followed by any changed file you did not read, and why
+          claude_args: |
+            --model opus
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Read,Grep,Glob"
+            --disallowedTools "Agent,Task"
