@@ -48,9 +48,29 @@ TypeScript: React + Vite client, Hono on Node server, SQLite.
 - Never commit to `main` directly: branch, open a pull request, let CI pass.
 - Commits and PR titles follow Conventional Commits, and PR descriptions keep the
   template's headings: see `CONTRIBUTING.md`. Never skip the git hook.
+- When nothing is waiting on the owner, mark the PR ready for review yourself
+  (`gh pr ready`) once CI passes; do not leave it in draft. See
+  `CONTRIBUTING.md`.
 - For a feature that touches several files, write a short spec in
   `docs/specs/` and agree it before implementing.
 - This repository is public. No secrets, and no personal data, in commits.
+
+## Definition of done
+
+A request that changes the repository is done only when all of these hold:
+
+1. A pull request is open for it.
+2. All checks are green on the latest commit, including the Claude review, and
+   each of its findings is fixed or answered. The review job passes even when it
+   reports findings, so read its comments.
+3. Everything in the spec is implemented: the file in `docs/specs/` if there is
+   one, otherwise the request itself.
+4. Ambiguities are resolved: ask the owner instead of guessing at a choice that
+   is theirs to make.
+5. The final report suggests follow-up work, if there is any worth doing.
+
+If one of these cannot be met, say which and why instead of reporting the work
+as done.
 
 ## Access
 

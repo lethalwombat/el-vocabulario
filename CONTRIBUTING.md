@@ -45,6 +45,23 @@ keep these headings.
 PRs are squash-merged, so the title and description become the commit on
 `main`. Keep one topic per PR.
 
+### Draft and ready
+
+An agent finishes its PR by marking it ready for review; it does not leave that
+step to the owner. Open the PR as a draft (`gh pr create --draft`), because
+opening a non-draft PR starts the Claude review at once. Once the work is
+complete and CI passes (`gh pr checks <number> --watch`), run
+`gh pr ready <number>`.
+
+Keep the PR in draft only while something is waiting on the owner, such as an
+unanswered question or a step only they can do before it can be reviewed. Say in
+the final report what that is.
+
+The Claude review runs when a PR becomes ready, not on later pushes, so do not
+mark it ready before the work is complete. If you push to a ready PR, run the
+review again with `gh pr ready <number> --undo` followed by
+`gh pr ready <number>`.
+
 ## Checks
 
 - **Before a commit:** the `commit-msg` hook in `.githooks/` rejects a
