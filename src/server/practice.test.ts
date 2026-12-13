@@ -72,6 +72,16 @@ describe("importWords", () => {
 });
 
 describe("buildSession", () => {
+  it("says how many times in a row each word was right", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-01" });
+
+    const questions = session(db);
+
+    expect(questions.find((q) => q.id === 2)?.streak).toBe(1);
+    expect(questions.find((q) => q.id !== 2)?.streak).toBe(0);
+  });
+
   it("offers new words from the chosen levels, most frequent first", () => {
     const db = loaded();
 

@@ -6,11 +6,12 @@ import {
   useState,
 } from "react";
 import type { Question } from "../server/types.ts";
+import { Combo } from "./Combo.tsx";
 import { type Grade, grade } from "./grade.ts";
 import { Mark } from "./Mark.tsx";
 import { isDoubleTap } from "./motion.ts";
 import { Progress } from "./Progress.tsx";
-import { isFirstTry, type Run } from "./run.ts";
+import { isFirstTry, type Run, retriesLeft } from "./run.ts";
 import { Leave, TopBar } from "./TopBar.tsx";
 
 const KEYS = ["á", "é", "í", "ó", "ú", "ñ", "ü"];
@@ -27,6 +28,8 @@ type Props = {
 export function Quiz({ run, onAnswer, onNext }: Props) {
   // Captured once: a miss appends to the queue while this one is on screen.
   const [question] = useState(() => run.queue[run.index] as Question);
+  const [first] = useState(() => isFirstTry(run));
+  const [left] = useState(() => retriesLeft(run));
   const [typed, setTyped] = useState("");
   const [picked, setPicked] = useState("");
   const [result, setResult] = useState<Grade | null>(null);
@@ -92,9 +95,9 @@ export function Quiz({ run, onAnswer, onNext }: Props) {
     requestAnimationFrame(() => field?.setSelectionRange(from + 1, from + 1));
   }
 
-  const counter = isFirstTry(run)
+  const counter = first
     ? `${run.index + 1} of ${run.total}`
-    : "Retry";
+    : `Retry, ${left} left`;
 
   const note = done && <Note question={question} result={result} />;
   const example = done && (
@@ -114,6 +117,7 @@ export function Quiz({ run, onAnswer, onNext }: Props) {
         <Leave icon="close" label="End session" />
         <Progress run={run} />
         <p className="hint">{counter}</p>
+        <Combo marks={run.marks} fresh={first && done} />
       </TopBar>
 
       <div className="prompt">

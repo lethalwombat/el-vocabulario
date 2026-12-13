@@ -105,6 +105,7 @@ button.secondary {
   align-items: center;
   gap: 12px;
   height: 48px;
+  position: relative;
 }
 .brand {
   color: var(--indigo);
@@ -281,8 +282,29 @@ input.chip {
 .seg.miss::after {
   background: #d97706;
 }
+.seg.miss.recovered::after {
+  background: var(--focus);
+}
 .seg:is(.ok, .miss)::after {
   transform: none;
+}
+/* In the lower part of the top bar, so that nothing moves to make room. */
+.combo {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50%;
+  border-radius: 9px;
+  padding: 0 8px;
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.combo.gone {
+  opacity: 0;
 }
 .seg.now {
   background: #a5a1ee;
@@ -454,6 +476,60 @@ form.was-wrong .field {
 }
 .missed .hint {
   text-align: right;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.score {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 160px;
+}
+.score svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 10;
+  transform: rotate(-90deg);
+}
+.score .track {
+  stroke: var(--line);
+}
+.score .fill {
+  stroke: var(--indigo);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.score span.word {
+  line-height: 1;
+}
+/* Only seen while bursting. */
+.dot {
+  position: absolute;
+  top: calc(50% - 4px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--indigo);
+  opacity: 0;
+}
+.dot:nth-of-type(even) {
+  background: #d97706;
+}
+.closer {
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
 }
 
 .problem {
@@ -643,6 +719,13 @@ input[role="switch"]:disabled {
   }
   .prompt {
     padding-top: 0;
+  }
+  .result {
+    gap: 8px;
+  }
+  .score {
+    width: 128px;
+    height: 128px;
   }
   h1.word.headline {
     font-size: 32px;
