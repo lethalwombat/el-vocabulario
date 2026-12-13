@@ -27,6 +27,11 @@ Then open http://localhost:5173.
 
 See [docs/architecture.md](docs/architecture.md) for design decisions.
 
+## Contributing
+
+Commits and PR titles follow Conventional Commits. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Working with Claude Code
 
 - `CLAUDE.md` holds the commands and conventions Claude cannot infer from code.
