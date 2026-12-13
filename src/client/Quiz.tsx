@@ -103,13 +103,13 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
         >
           {question.prompt}
         </h1>
-        <p className="hint">
-          {question.direction === "es-en"
-            ? "What does it mean?"
-            : isTyped
+        {question.direction === "en-es" && (
+          <p className="hint">
+            {isTyped
               ? `Type it in Spanish${question.expected.article === "el" || question.expected.article === "la" ? ", with el or la" : ""}`
               : "Which is it in Spanish?"}
-        </p>
+          </p>
+        )}
         {isTyped && <p className="context">“{question.exampleEn}”</p>}
       </div>
 
