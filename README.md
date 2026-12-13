@@ -42,9 +42,9 @@ Commits and PR titles follow Conventional Commits. See
 
 - `CLAUDE.md` holds the commands and conventions Claude cannot infer from code.
 - `.claude/rules/` holds rules that load only for matching files.
-- `.claude/settings.json` sets shared permissions and two hooks: format after
-  each edit, and `pnpm check` before Claude finishes a turn with changes.
-  The hooks need `jq`.
+- `.claude/settings.json` sets shared permissions and three hooks: ask about an
+  unclear request before acting on it, format after each edit, and `pnpm check`
+  before Claude finishes a turn with changes. The last two need `jq`.
 
 Keep `CLAUDE.md` short. Add a line when Claude gets the same thing wrong twice.
 
