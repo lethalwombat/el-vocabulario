@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { openDatabase } from "./db.ts";
+import { setHidden } from "./list.ts";
 import { buildSession, recordAnswer, summary } from "./practice.ts";
 import { importWords, meaningsOf } from "./words.ts";
 
@@ -238,5 +239,64 @@ describe("summary figures", () => {
 
     reply(db, false, "2026-04-03");
     expect(figures(db)).toEqual({ attempts: 3, correct: 2, learned: 0 });
+  });
+});
+
+describe("hidden words", () => {
+  it("are not asked, whether due or new", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-01" });
+    setHidden(db, 2, true);
+    setHidden(db, 4, true);
+
+    expect(ids(session(db))).toEqual([3, 5, 6, 7]);
+  });
+
+  it("are left out of every figure until unhidden", () => {
+    const db = loaded();
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-01" });
+    recordAnswer(db, { wordId: 2, correct: true, today: "2026-03-02" });
+    const before = summary(db, today);
+
+    setHidden(db, 2, true);
+    expect(summary(db, today)).toEqual({
+      due: 0,
+      words: 6,
+      attempts: 0,
+      correct: 0,
+      learned: 0,
+    });
+
+    setHidden(db, 2, false);
+    expect(summary(db, today)).toEqual(before);
+  });
+
+  it("count a late answer only once unhidden", () => {
+    const db = loaded();
+    setHidden(db, 2, true);
+
+    expect(recordAnswer(db, { wordId: 2, correct: true, today })).toBe(true);
+    expect(summary(db, today).attempts).toBe(0);
+
+    setHidden(db, 2, false);
+    expect(summary(db, today).attempts).toBe(1);
+  });
+
+  it("are never a wrong option", () => {
+    const db = loaded();
+    setHidden(db, 5, true);
+
+    const options = session(db, { mode: "choice" }).flatMap((q) => q.options);
+
+    expect(options).not.toContain("dog");
+  });
+
+  it("are still accepted as a synonym", () => {
+    const db = loaded();
+    setHidden(db, 3, true);
+
+    const casa = session(db, { mode: "typing" }).find((q) => q.id === 2);
+
+    expect(casa?.synonyms).toEqual([{ word: "hogar", article: "el" }]);
   });
 });

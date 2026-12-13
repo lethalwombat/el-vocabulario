@@ -5,7 +5,7 @@
 ## Goal
 
 An admin page to check the current state of every word, reached from the start
-page. It is read-only.
+page. It only reads, except for [hiding words](hidden-words.md).
 
 ## Page
 
@@ -62,6 +62,6 @@ then.
 
 ## Not included
 
-Editing, resetting or skipping words, other sort orders, export and charts.
+Editing, resetting or skipping words (hiding came later), other sort orders, export and charts.
 
 This adds the word browser that the [practice UI](practice-ui.md) spec left out.

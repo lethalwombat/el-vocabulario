@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Context, Hono } from "hono";
-import { listWords } from "./list.ts";
+import { listWords, setHidden } from "./list.ts";
 import { buildSession, recordAnswer, summary } from "./practice.ts";
 import { settingsError } from "./rules.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
@@ -16,6 +16,7 @@ const STATUSES: StatusFilter[] = [
   "learned",
   "due",
   "skipped",
+  "hidden",
 ];
 
 function isDay(value: unknown): value is string {
@@ -81,6 +82,20 @@ export function createApp(db: DatabaseSync) {
       return bad(c, "offset must be 0 or more");
     }
     return c.json(listWords(db, { today, status, level, search, offset }));
+  });
+
+  app.put("/api/words/:id/hidden", async (c) => {
+    if (!isJson(c)) return bad(c, "expected JSON");
+    const body = await c.req.json().catch(() => null);
+    const { hidden } = (body ?? {}) as Record<string, unknown>;
+    const wordId = Number(c.req.param("id"));
+    if (!Number.isInteger(wordId) || typeof hidden !== "boolean") {
+      return bad(c, "expected a word id and hidden");
+    }
+    if (!setHidden(db, wordId, hidden)) {
+      return c.json({ error: "unknown word" }, 404);
+    }
+    return c.body(null, 204);
   });
 
   app.post("/api/answers", async (c) => {
