@@ -72,8 +72,10 @@ export function Summary({ run, onAgain, starting, problem }: Props) {
         type="button"
         className="primary"
         disabled={starting}
+        aria-busy={starting}
         onClick={onAgain}
       >
+        {starting && <span className="spinner" aria-hidden="true" />}
         Practise {run.total} more
       </button>
       <button type="button" className="secondary" onClick={goHome}>
