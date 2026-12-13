@@ -3,7 +3,14 @@ import { flushSync } from "react-dom";
 import { DEFAULT_SETTINGS, MAX_STEPS, settingsError } from "../server/rules.ts";
 import type { Settings as Values } from "../server/types.ts";
 import { fetchSettings, saveSettings } from "./api.ts";
-import { type Draft, fromDraft, hasChanges, step, toDraft } from "./draft.ts";
+import {
+  type Draft,
+  fromDraft,
+  hasChanges,
+  step,
+  toDraft,
+  without,
+} from "./draft.ts";
 import { Mark } from "./Mark.tsx";
 import { settled } from "./motion.ts";
 import { Problem } from "./Problem.tsx";
@@ -71,7 +78,12 @@ export function Settings({ flush }: Props) {
   }
 
   async function remove(key: number, row: Element | null) {
-    flushSync(() => setLeaving((old) => [...old, key]));
+    // Removed for saving from now on. Only the row stays, while it folds.
+    flushSync(() => {
+      setLeaving((old) => [...old, key]);
+      setSaved(false);
+      setProblem("");
+    });
     if (row) await settled(row);
     // From the latest draft, which may have changed while the row folded.
     setDraft(
@@ -79,14 +91,12 @@ export function Settings({ flush }: Props) {
         old && { ...old, gaps: old.gaps.filter((gap) => gap.key !== key) },
     );
     setLeaving((old) => old.filter((other) => other !== key));
-    setSaved(false);
-    setProblem("");
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!draft) return;
-    const values = fromDraft(draft);
+    if (!kept) return;
+    const values = fromDraft(kept);
     const error = settingsError(values);
     setSaved(false);
     setProblem(error ?? "");
@@ -103,8 +113,9 @@ export function Settings({ flush }: Props) {
     setSaving(false);
   }
 
-  const staying = draft?.gaps.filter((gap) => !leaving.includes(gap.key));
-  const changed = draft && stored ? hasChanges(draft, stored) : false;
+  /** The draft as it is saved: a step that is folding away is already gone. */
+  const kept = draft && without(draft, leaving);
+  const changed = kept && stored ? hasChanges(kept, stored) : false;
 
   return (
     <div className="screen">
@@ -179,7 +190,7 @@ export function Settings({ flush }: Props) {
                       type="button"
                       className="secondary"
                       aria-label={`Remove step ${i + 1}`}
-                      disabled={staying?.length === 1}
+                      disabled={kept?.gaps.length === 1}
                       onClick={(e) =>
                         void remove(gap.key, e.currentTarget.closest(".fold"))
                       }
@@ -198,7 +209,7 @@ export function Settings({ flush }: Props) {
                 change({
                   gaps: [
                     ...draft.gaps,
-                    step(draft.gaps.at(-1)?.days ?? "1", true),
+                    step(kept?.gaps.at(-1)?.days ?? "1", true),
                   ],
                 })
               }
