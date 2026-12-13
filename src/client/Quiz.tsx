@@ -1,9 +1,19 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Question } from "../server/types.ts";
 import { type Grade, grade } from "./grade.ts";
+import { Mark } from "./Mark.tsx";
+import { isDoubleTap } from "./motion.ts";
 import { isFirstTry, type Run } from "./run.ts";
 
 const KEYS = ["á", "é", "í", "ó", "ú", "ñ", "ü"];
+
+type Settled = Exclude<Grade, "near">;
 
 type Props = {
   run: Run;
@@ -22,13 +32,22 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const forward = useRef<HTMLButtonElement>(null);
   const done = result !== null && result !== "near";
+  const answeredAt = useRef(0);
+  const isTyped = question.kind === "typed";
 
-  useEffect(() => {
-    if (done) forward.current?.focus();
-    else input.current?.focus();
-  }, [done]);
+  // A layout effect runs inside the tap on Continue, which is what lets a phone
+  // keep its keyboard open for the next typed question.
+  useLayoutEffect(() => {
+    if (isTyped) input.current?.focus();
+    else if (done) forward.current?.focus();
+  }, [isTyped, done]);
+
+  function proceed() {
+    if (!isDoubleTap(answeredAt.current, performance.now())) onNext();
+  }
 
   function settle(next: Grade) {
+    answeredAt.current = performance.now();
     setResult(next);
     onAnswer(next !== "wrong");
   }
@@ -39,9 +58,10 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
     settle(option === question.answer ? "ok" : "wrong");
   }
 
-  function check(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (done || !typed.trim()) return;
+    if (done) return proceed();
+    if (!typed.trim()) return;
     const next = grade(
       typed,
       question.expected,
@@ -74,29 +94,18 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
   const counter = isFirstTry(run)
     ? `${run.index + 1} of ${run.total}`
     : "Retry";
-  const isTyped = question.kind === "typed";
 
-  const feedback = (
-    <div className="feedback" aria-live="polite">
-      {result && <Note question={question} result={result} />}
-      {done && (
-        <div className="example">
-          <p lang="es">{question.exampleEs}</p>
-          <p className="hint">{question.exampleEn}</p>
-        </div>
-      )}
+  const note = done && <Note question={question} result={result} />;
+  const example = done && (
+    <div className="example">
+      <p lang="es">{question.exampleEs}</p>
+      <p className="hint">{question.exampleEn}</p>
     </div>
   );
-  const next = (
-    <button
-      ref={forward}
-      type="button"
-      className={done ? "primary" : "primary unseen"}
-      onClick={onNext}
-    >
-      Continue
-    </button>
-  );
+  const outcome = !done ? "" : result === "wrong" ? "was-wrong" : "was-right";
+  const hint = isTyped
+    ? `Type it in Spanish${question.expected.article === "el" || question.expected.article === "la" ? ", with el or la" : ""}`
+    : "Which is it in Spanish?";
 
   return (
     <div className={isTyped ? "screen typing" : "screen"}>
@@ -131,10 +140,11 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
           {question.prompt}
         </h1>
         {question.direction === "en-es" && (
-          <p className="hint">
-            {isTyped
-              ? `Type it in Spanish${question.expected.article === "el" || question.expected.article === "la" ? ", with el or la" : ""}`
-              : "Which is it in Spanish?"}
+          <p
+            className={result === "near" ? "hint near" : "hint"}
+            aria-live="polite"
+          >
+            {result === "near" ? "Almost. One letter is off, try again." : hint}
           </p>
         )}
         {isTyped && <p className="context">“{question.exampleEn}”</p>}
@@ -142,23 +152,23 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
 
       {isTyped ? (
         <>
-          <form onSubmit={check}>
+          <form className={outcome} onSubmit={submit}>
             <input
               ref={input}
-              className="field"
+              className={result === "near" ? "field near" : "field"}
               lang="es"
               aria-label="Your answer in Spanish"
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              enterKeyHint="done"
-              readOnly={done}
+              enterKeyHint={done ? "next" : "done"}
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              // Not read-only, which would close the keyboard.
+              onChange={(e) => done || setTyped(e.target.value)}
             />
-            {!done && (
-              <>
+            <div className="slot" aria-live="polite">
+              {note || (
                 <div className="keys">
                   {KEYS.map((key) => (
                     <button
@@ -172,52 +182,77 @@ export function Quiz({ run, onAnswer, onNext, onQuit }: Props) {
                     </button>
                   ))}
                 </div>
-                <button type="submit" className="primary">
-                  Check
-                </button>
-              </>
-            )}
+              )}
+            </div>
+            <button
+              type="submit"
+              className="primary"
+              onPointerDown={(e) => e.preventDefault()}
+            >
+              {done ? "Continue" : "Check"}
+            </button>
           </form>
-          {feedback}
-          {done && next}
+          {example}
         </>
       ) : (
         // Feedback goes above the options, and Continue keeps its place while
         // hidden, so that answering does not move the options.
         <>
-          {feedback}
-          <div className="options">
-            {question.options.map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`option${done && option === question.answer ? " right" : done && option === picked ? " wrong" : ""}`}
-                onClick={() => pick(option)}
-              >
-                {option}
-              </button>
-            ))}
+          <div className="feedback" aria-live="polite">
+            {note}
+            {example}
           </div>
-          {next}
+          <div className={`options ${outcome}`}>
+            {question.options.map((option) => {
+              const state = !done
+                ? ""
+                : option === question.answer
+                  ? "right"
+                  : option === picked
+                    ? "wrong"
+                    : "";
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className={`option ${state}`}
+                  onClick={() => pick(option)}
+                >
+                  {option}
+                  {state && <Mark right={state === "right"} />}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            ref={forward}
+            type="button"
+            className={done ? "primary" : "primary unseen"}
+            onClick={proceed}
+          >
+            Continue
+          </button>
         </>
       )}
     </div>
   );
 }
 
-function Note({ question, result }: { question: Question; result: Grade }) {
-  const notes: Record<Grade, [string, string]> = {
+function Note({ question, result }: { question: Question; result: Settled }) {
+  const notes: Record<Settled, [string, string]> = {
     ok: ["ok", "Correct"],
     fix: ["ok", "Correct. Watch the spelling:"],
     synonym: ["ok", "Also correct. We were looking for"],
-    near: ["near", "Almost. One letter is off, try again."],
     wrong: ["no", "Not quite. The answer is"],
   };
   const [tone, title] = notes[result];
   return (
     <div className={`note ${tone}`}>
-      <strong>{title}</strong>
-      {result !== "near" && <span>{question.answer}</span>}
+      <strong>
+        <Mark right={tone === "ok"} />
+        {title}
+      </strong>
+      <span>{question.answer}</span>
     </div>
   );
 }

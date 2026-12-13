@@ -16,6 +16,7 @@
   color: var(--ink);
   background: #fff;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 * {
   box-sizing: border-box;
@@ -40,6 +41,8 @@ p {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Screens slide in from the side. */
+  overflow-x: clip;
 }
 .screen {
   flex: 1;
@@ -230,16 +233,27 @@ button.close {
   gap: 0;
 }
 .seg {
+  position: relative;
+  overflow: hidden;
   flex: 1;
   height: 6px;
   border-radius: 3px;
   background: #e6e6f2;
 }
-.seg.ok {
+/* The result fills the segment from the left. */
+.seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--indigo);
+  transform: scaleX(0);
+  transform-origin: left;
 }
-.seg.miss {
+.seg.miss::after {
   background: #d97706;
+}
+.seg:is(.ok, .miss)::after {
+  transform: none;
 }
 .seg.now {
   background: #a5a1ee;
@@ -251,8 +265,9 @@ button.close {
   gap: 10px;
 }
 button.option {
+  position: relative;
   min-height: 60px;
-  padding: 12px 16px;
+  padding: 12px 44px 12px 16px;
   text-align: left;
   font-size: 18px;
 }
@@ -260,12 +275,29 @@ button.option.right {
   border-color: var(--good);
   background: var(--good-soft);
   color: #0b5a54;
-  font-weight: 600;
 }
 button.option.wrong {
   border-color: var(--bad);
   background: var(--bad-soft);
   color: #8f1c13;
+}
+.options:is(.was-right, .was-wrong) .option:not(.right, .wrong) {
+  opacity: 0.45;
+}
+.mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.option .mark {
+  position: absolute;
+  right: 14px;
+  top: calc(50% - 10px);
 }
 
 form {
@@ -276,11 +308,28 @@ form {
 .field {
   width: 100%;
   border: 0;
-  border-bottom: 2px solid var(--indigo);
+  border-bottom: 2px solid var(--underline, var(--indigo));
   padding: 10px 0;
   background: transparent;
   font-family: var(--word);
   font-size: 30px;
+}
+.field:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 0 var(--underline, var(--indigo));
+}
+form.was-right .field {
+  --underline: var(--good);
+}
+form.was-wrong .field {
+  --underline: var(--bad);
+}
+/* One height for the accent keys and the note, so the button stays put. */
+.slot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 76px;
 }
 .keys {
   gap: 4px;
@@ -314,9 +363,21 @@ form {
   background: var(--near-soft);
   color: #7a4a05;
 }
+.note strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .note span {
   font-family: var(--word);
   font-size: 24px;
+}
+.slot .note {
+  gap: 2px;
+  padding: 10px 14px;
+}
+.slot .note span {
+  font-size: 22px;
 }
 .example {
   padding: 14px 2px 0;
@@ -328,6 +389,10 @@ form {
   flex-direction: column;
   justify-content: flex-end;
   min-height: 12rem;
+}
+.hint.near {
+  color: #7a4a05;
+  font-weight: 600;
 }
 .unseen {
   visibility: hidden;

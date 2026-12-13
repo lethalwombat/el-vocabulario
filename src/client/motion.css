@@ -1,0 +1,128 @@
+/*
+ * All movement. Only position, scale, opacity and icon strokes move, and
+ * nothing here delays a tap.
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a {
+    transition:
+      transform 100ms var(--ease-out),
+      background-color 200ms,
+      border-color 200ms,
+      color 200ms,
+      opacity 200ms;
+  }
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.97);
+  }
+
+  [data-enter="forward"] .screen {
+    animation: from-right 260ms var(--ease-out) backwards;
+  }
+  [data-enter="back"] .screen {
+    animation: from-left 260ms var(--ease-out) backwards;
+  }
+  [data-enter="up"] .screen {
+    animation: from-below 320ms var(--ease-out) backwards;
+  }
+  /* The progress bar stays put between questions. */
+  [data-enter="next"] .screen > :not(.top, .example) {
+    animation: from-right 240ms var(--ease-out) backwards;
+  }
+  .top .hint {
+    animation: fade 240ms;
+  }
+  .seg::after {
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .was-right .option.right {
+    animation: lift 340ms var(--spring);
+  }
+  .option.wrong,
+  .field.near,
+  form.was-wrong .field {
+    animation: shake 300ms ease-in-out;
+  }
+  /* After a miss, the right answer follows the shake. */
+  .was-wrong .option.right {
+    transition-delay: 260ms;
+  }
+  .mark path {
+    stroke-dasharray: 1;
+    animation: draw 260ms var(--ease-out) 80ms backwards;
+  }
+  .was-wrong .option.right .mark path {
+    animation-delay: 300ms;
+  }
+
+  .note {
+    animation: from-below 240ms var(--ease-out) backwards;
+  }
+  .example {
+    animation: from-below 260ms var(--ease-out) 120ms backwards;
+  }
+  .options:is(.was-right, .was-wrong) ~ .primary {
+    animation: fade 200ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .note,
+  .example {
+    animation: fade 150ms;
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes from-below {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes lift {
+  40% {
+    transform: scale(1.03);
+    box-shadow: 0 6px 16px rgb(15 118 110 / 18%);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
