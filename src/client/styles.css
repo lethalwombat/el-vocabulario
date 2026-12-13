@@ -11,6 +11,8 @@
   --bad-soft: #fdecea;
   --near-soft: #fdf1dc;
   --radius: 12px;
+  /* From a box's outer edge to its text: the border and the padding. */
+  --inset: 15.5px;
   --focus: #8b85e8;
   --placeholder: #ecebf5;
   --word: "Literata Variable", Georgia, serif;
@@ -593,9 +595,29 @@ h1.title {
   font: inherit;
   color: inherit;
 }
+/* The arrow a browser draws ignores the padding, so this one replaces it. */
+select.control {
+  appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+.select {
+  position: relative;
+  display: grid;
+}
+.select .turn {
+  position: absolute;
+  top: calc(50% - 4px);
+  right: var(--inset);
+  pointer-events: none;
+}
 select.control:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+/* Lines up with the rank in the list. */
+.tally {
+  padding: 0 var(--inset);
 }
 .words {
   list-style: none;
@@ -610,30 +632,34 @@ select.control:focus-visible {
   display: flex;
   align-items: center;
   height: 71px;
+  padding: 0 var(--inset);
 }
 .row-ph .ph {
   width: 45%;
   height: 16px;
 }
 .turn {
-  align-self: center;
   width: 8px;
   height: 8px;
   margin-right: 2px;
   border: solid var(--muted);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+  /* A chevron fills half its box, so this centres what is seen. */
+  translate: 0 -2px;
 }
 .words details[open] .turn {
   transform: rotate(225deg);
+  translate: 0 2px;
 }
 .words summary {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   list-style: none;
   align-items: baseline;
   gap: 8px;
-  padding: 12px 0;
+  border-radius: var(--radius);
+  padding: 12px var(--inset);
   cursor: pointer;
 }
 .words summary > span:nth-child(2) {
@@ -641,9 +667,16 @@ select.control:focus-visible {
   flex-direction: column;
   overflow-wrap: anywhere;
 }
+.words .status {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Inside the row, clear of the lines above and below. */
 .words summary:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 .words [lang="es"] {
   font-family: var(--word);
@@ -654,7 +687,7 @@ select.control:focus-visible {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 16px;
   margin: 0;
-  padding: 0 0 14px 3.25rem;
+  padding: 0 var(--inset) 14px calc(var(--inset) + 3.25rem);
   font-size: 15px;
 }
 .words dt {
@@ -664,7 +697,7 @@ select.control:focus-visible {
   margin: 0;
 }
 .words .example {
-  padding: 0 0 10px 3.25rem;
+  padding: 0 var(--inset) 10px calc(var(--inset) + 3.25rem);
 }
 
 form.settings {
