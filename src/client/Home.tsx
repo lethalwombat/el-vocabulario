@@ -18,23 +18,40 @@ function heading(summary: Summary | null | undefined): string {
   return `${summary.due} ${summary.due === 1 ? "word" : "words"} to review`;
 }
 
+/** Rounded down, so that 100% means no misses. */
+function percent(summary: Summary | null | undefined): string {
+  if (!summary?.attempts) return "–";
+  return `${Math.floor((summary.correct * 100) / summary.attempts)}%`;
+}
+
 type Props = {
   prefs: Prefs;
+  /** Sends unsaved answers, so that the figures include them. */
+  flush: () => Promise<void>;
   onChange: (prefs: Prefs) => void;
   onStart: () => void;
   starting: boolean;
   problem: string;
 };
 
-export function Home({ prefs, onChange, onStart, starting, problem }: Props) {
+export function Home({
+  prefs,
+  flush,
+  onChange,
+  onStart,
+  starting,
+  problem,
+}: Props) {
   const [summary, setSummary] = useState<Summary | null>();
   const [custom, setCustom] = useState(
     PRESETS.includes(prefs.count) ? "" : String(prefs.count),
   );
 
   useEffect(() => {
-    fetchSummary().then(setSummary, () => setSummary(null));
-  }, []);
+    flush()
+      .then(fetchSummary)
+      .then(setSummary, () => setSummary(null));
+  }, [flush]);
 
   function toggle(level: number) {
     const levels = prefs.levels.includes(level)
@@ -53,6 +70,20 @@ export function Home({ prefs, onChange, onStart, starting, problem }: Props) {
   return (
     <div className="screen">
       <p className="brand">El Vocabulario</p>
+      <dl className="stats">
+        <div>
+          <dt>Attempts</dt>
+          <dd>{summary?.attempts.toLocaleString("en") ?? "–"}</dd>
+        </div>
+        <div>
+          <dt>Correct</dt>
+          <dd>{percent(summary)}</dd>
+        </div>
+        <div>
+          <dt>Words learned</dt>
+          <dd>{summary?.learned.toLocaleString("en") ?? "–"}</dd>
+        </div>
+      </dl>
       <div className="prompt">
         <h1 className="word">{heading(summary)}</h1>
         <p className="hint">

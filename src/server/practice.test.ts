@@ -54,7 +54,7 @@ const ids = (questions: { id: number }[]) =>
 describe("importWords", () => {
   it("skips words that are only a grammar note", () => {
     expect(meaningsOf("[“reflexive” marker]")).toEqual([]);
-    expect(summary(loaded(), today)).toEqual({ due: 0, words: 7 });
+    expect(summary(loaded(), today)).toMatchObject({ due: 0, words: 7 });
   });
 
   it("can run again without losing progress", () => {
@@ -63,7 +63,7 @@ describe("importWords", () => {
 
     importWords(db, sample);
 
-    expect(summary(db, "2026-04-01")).toEqual({ due: 1, words: 7 });
+    expect(summary(db, "2026-04-01")).toMatchObject({ due: 1, words: 7 });
   });
 
   it("rejects a file of the wrong shape", () => {
@@ -190,5 +190,43 @@ describe("practice API", () => {
     expect((await post({ wordId: 999, correct: true, today })).status).toBe(
       404,
     );
+  });
+});
+
+describe("summary figures", () => {
+  const figures = (db: ReturnType<typeof loaded>, day = today) => {
+    const { attempts, correct, learned } = summary(db, day);
+    return { attempts, correct, learned };
+  };
+  const reply = (
+    db: ReturnType<typeof loaded>,
+    correct: boolean,
+    day: string,
+    wordId = 2,
+  ) => recordAnswer(db, { wordId, correct, today: day });
+
+  it("starts at zero", () => {
+    expect(figures(loaded())).toEqual({ attempts: 0, correct: 0, learned: 0 });
+  });
+
+  it("counts each attempt, and a result sent twice once", () => {
+    const db = loaded();
+
+    reply(db, true, today);
+    reply(db, true, today);
+    reply(db, false, today, 3);
+
+    expect(figures(db)).toEqual({ attempts: 2, correct: 1, learned: 0 });
+  });
+
+  it("learns a word after two in a row, until it is missed", () => {
+    const db = loaded();
+
+    reply(db, true, "2026-03-30");
+    reply(db, true, "2026-03-31");
+    expect(figures(db)).toEqual({ attempts: 2, correct: 2, learned: 1 });
+
+    reply(db, false, "2026-04-03");
+    expect(figures(db)).toEqual({ attempts: 3, correct: 2, learned: 0 });
   });
 });

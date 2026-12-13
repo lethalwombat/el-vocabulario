@@ -4,7 +4,7 @@ import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
 
 /** Days until the next review after 1, 2, 3, ... correct answers in a row. */
 const GAPS = [1, 3, 7, 14, 30];
-/** Correct answers in a row before a word is typed in mixed mode. */
+/** Correct answers in a row before a word is learned, and typed in mixed mode. */
 const STRONG = 2;
 const CHOICES = 4;
 /** Wrong options are drawn from this many words of a similar rank. */
@@ -33,8 +33,12 @@ export function summary(db: DatabaseSync, today: string): Summary {
       SELECT
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
           WHERE due_on <= ? AND skipped = 0) AS due,
-        (SELECT count(*) FROM words WHERE skipped = 0) AS words`)
-    .get(today) as Summary;
+        (SELECT count(*) FROM words WHERE skipped = 0) AS words,
+        (SELECT count(*) FROM attempts) AS attempts,
+        (SELECT count(*) FROM attempts WHERE correct = 1) AS correct,
+        (SELECT count(*) FROM progress JOIN words ON words.id = word_id
+          WHERE streak >= ? AND skipped = 0) AS learned`)
+    .get(today, STRONG) as Summary;
 }
 
 /** Due reviews first, then new words from the chosen levels by frequency. */
@@ -188,13 +192,24 @@ export function recordAnswer(
 
   const streak = correct ? (previous?.streak ?? 0) + 1 : 0;
   const gap = GAPS[Math.min(Math.max(streak, 1), GAPS.length) - 1] as number;
-  db.prepare(`
-    INSERT INTO progress (word_id, streak, due_on) VALUES (?, ?, ?)
-    ON CONFLICT (word_id) DO UPDATE SET
-      streak = excluded.streak, due_on = excluded.due_on`).run(
-    wordId,
-    streak,
-    addDays(today, gap),
-  );
+  // Together, so that a result sent again after a failure counts once.
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare(`
+      INSERT INTO attempts (word_id, correct, answered_on)
+      VALUES (?, ?, ?)`).run(wordId, correct ? 1 : 0, today);
+    db.prepare(`
+      INSERT INTO progress (word_id, streak, due_on) VALUES (?, ?, ?)
+      ON CONFLICT (word_id) DO UPDATE SET
+        streak = excluded.streak, due_on = excluded.due_on`).run(
+      wordId,
+      streak,
+      addDays(today, gap),
+    );
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
   return true;
 }
