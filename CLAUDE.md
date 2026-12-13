@@ -1,4 +1,6 @@
-# El Vocabulario
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Spanish vocabulary trainer for one user (the repo owner), learning from English.
 TypeScript: React + Vite client, Hono on Node server, SQLite.
@@ -11,6 +13,28 @@ TypeScript: React + Vite client, Hono on Node server, SQLite.
 - One test file: `pnpm test src/server/app.test.ts`
 - Fix formatting and lint: `pnpm format`
 - Container and database restore test: `pnpm smoke` (needs Docker)
+- Load words: `pnpm import-words <dictionary.json>` (writes `data/app.db`; the
+  word list is not licensed for redistribution, so never commit it)
+- Run the built app: `pnpm build && pnpm start` (port 3000)
+- One test by name: `pnpm test -t "reports ok"`
+
+## Architecture
+
+- `src/server/app.ts` validates requests; the logic is in `practice.ts`
+  (sessions, review schedule), `list.ts` (word list) and `settings.ts`.
+- The server picks a session's questions and sends them with their answers. The
+  client grades them (`client/grade.ts`) and reports only `correct`.
+- The client imports from the server: types from `types.ts`, and runtime values
+  from `rules.ts`, which must stay pure (no Node imports).
+- Review days are the learner's local date: the client sends `today`, and the
+  server does not use its own clock for scheduling.
+- `recordAnswer` ignores a word that is not yet due, so resending a result is
+  safe. `client/saver.ts` relies on this when it retries.
+- Routing is the URL hash (`client/nav.ts`). `App.tsx` holds the session state
+  (`client/run.ts`), which does not survive a reload.
+- A word's id is its frequency rank; a level is 500 ranks.
+- There are no migrations. `schema.ts` runs `CREATE TABLE IF NOT EXISTS` on
+  every start, so a new column needs its own repeatable, non-destructive step.
 
 ## Conventions
 
