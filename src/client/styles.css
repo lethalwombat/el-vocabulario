@@ -532,6 +532,16 @@ form.was-wrong .field {
   color: var(--indigo-dark);
 }
 
+.spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -3px;
+}
 .problem {
   display: flex;
   align-items: center;
@@ -672,6 +682,29 @@ form.settings {
 .control.number {
   width: 5rem;
   text-align: center;
+}
+/* Save stays in reach however long the page is. */
+.savebar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: -12px;
+  padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+  background: #fff;
+}
+.saved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--good);
+  font-weight: 600;
+}
+/* A focused field scrolls clear of the bar. */
+.settings input {
+  scroll-margin-bottom: 120px;
 }
 .settings-ph {
   display: flex;

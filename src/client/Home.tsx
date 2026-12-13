@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Mode, Summary } from "../server/types.ts";
 import { fetchSummary } from "./api.ts";
-import { percent } from "./format.ts";
+import { Figure } from "./Figure.tsx";
 import { Problem } from "./Problem.tsx";
 import { MAX_COUNT, PRESETS, type Prefs } from "./prefs.ts";
 import { TopBar } from "./TopBar.tsx";
@@ -71,8 +71,18 @@ export function Home({
 
   // What stands in for a figure or a line that has not arrived.
   const waiting = !summary && !failed;
-  const figure = (value: string | undefined) =>
-    value ?? (waiting ? <span className="ph" /> : "–");
+  const figure = (value: number | undefined, unit?: string) =>
+    value !== undefined ? (
+      <Figure value={value} unit={unit} />
+    ) : waiting ? (
+      <span className="ph" />
+    ) : (
+      "–"
+    );
+  // Rounded down, so that 100% means no misses.
+  const share = summary?.attempts
+    ? Math.floor((summary.correct * 100) / summary.attempts)
+    : undefined;
 
   function toggle(level: number) {
     const levels = prefs.levels.includes(level)
@@ -100,17 +110,15 @@ export function Home({
       <dl className="stats">
         <div>
           <dt>Attempts</dt>
-          <dd>{figure(summary?.attempts.toLocaleString("en"))}</dd>
+          <dd>{figure(summary?.attempts)}</dd>
         </div>
         <div>
           <dt>Correct</dt>
-          <dd>
-            {figure(summary && percent(summary.correct, summary.attempts))}
-          </dd>
+          <dd>{figure(share, "%")}</dd>
         </div>
         <div>
           <dt>Words learned</dt>
-          <dd>{figure(summary?.learned.toLocaleString("en"))}</dd>
+          <dd>{figure(summary?.learned)}</dd>
         </div>
       </dl>
       <div className="prompt">
@@ -192,8 +200,10 @@ export function Home({
         type="button"
         className="primary"
         disabled={starting || !summary?.words}
+        aria-busy={starting}
         onClick={onStart}
       >
+        {starting && <span className="spinner" aria-hidden="true" />}
         Start {prefs.count} questions
       </button>
     </div>

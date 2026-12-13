@@ -173,7 +173,12 @@ export function Words({ flush }: Props) {
             : "No words match"
           : "\u00a0"}
       </p>
-      <ul className="words" aria-busy={loading}>
+      {/* A new list for each filter, which fades it in. */}
+      <ul
+        key={current ? filters : "loading"}
+        className="words"
+        aria-busy={loading}
+      >
         {current?.words.map((word) => (
           <Word key={word.id} word={word} />
         ))}

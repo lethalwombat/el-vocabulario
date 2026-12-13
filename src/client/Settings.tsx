@@ -2,6 +2,8 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { DEFAULT_SETTINGS, MAX_STEPS, settingsError } from "../server/rules.ts";
 import type { Settings as Values } from "../server/types.ts";
 import { fetchSettings, saveSettings } from "./api.ts";
+import { type Draft, fromDraft, hasChanges, step, toDraft } from "./draft.ts";
+import { Mark } from "./Mark.tsx";
 import { Problem } from "./Problem.tsx";
 import { PageBar } from "./TopBar.tsx";
 
@@ -26,31 +28,9 @@ const SWITCHES: [Switch, string][] = [
   ["repeatMissed", "Repeat missed words in the session"],
 ];
 
-/** Numbers are kept as text, so that a field can be empty while typing. */
-type Draft = Pick<Values, Switch> &
-  Record<Threshold, string> & { gaps: { key: number; days: string }[] };
-
 const PLACEHOLDERS = [1, 2, 3, 4, 5, 6, 7];
 
-let nextKey = 0;
-const step = (days: string) => ({ key: nextKey++, days });
 const digits = (text: string) => text.replace(/\D/g, "").slice(0, 3);
-
-const toDraft = (values: Values): Draft => ({
-  ...values,
-  learnedAfter: String(values.learnedAfter),
-  typedAfter: String(values.typedAfter),
-  reverseAfter: String(values.reverseAfter),
-  gaps: values.gaps.map((days) => step(String(days))),
-});
-
-const fromDraft = (draft: Draft): Values => ({
-  ...draft,
-  learnedAfter: Number(draft.learnedAfter),
-  typedAfter: Number(draft.typedAfter),
-  reverseAfter: Number(draft.reverseAfter),
-  gaps: draft.gaps.map((gap) => Number(gap.days)),
-});
 
 type Props = {
   /** Sends unsaved answers, so that they are scheduled by the old rules. */
@@ -59,6 +39,7 @@ type Props = {
 
 export function Settings({ flush }: Props) {
   const [draft, setDraft] = useState<Draft>();
+  const [stored, setStored] = useState<Values>();
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -67,7 +48,10 @@ export function Settings({ flush }: Props) {
   const load = useCallback(() => {
     setFailed(false);
     fetchSettings().then(
-      (values) => setDraft(toDraft(values)),
+      (values) => {
+        setStored(values);
+        setDraft(toDraft(values));
+      },
       () => setFailed(true),
     );
   }, []);
@@ -93,12 +77,15 @@ export function Settings({ flush }: Props) {
     try {
       await flush();
       await saveSettings(values);
+      setStored(values);
       setSaved(true);
     } catch {
       setProblem("Couldn’t save. Check your connection and try again.");
     }
     setSaving(false);
   }
+
+  const changed = draft && stored ? hasChanges(draft, stored) : false;
 
   return (
     <div className="screen">
@@ -138,7 +125,10 @@ export function Settings({ flush }: Props) {
               Words already scheduled keep their date.
             </p>
             {draft.gaps.map((gap, i) => (
-              <div key={gap.key} className="setting">
+              <div
+                key={gap.key}
+                className={gap.added ? "setting added" : "setting"}
+              >
                 <label htmlFor={`gap-${gap.key}`}>Step {i + 1}, days</label>
                 <input
                   id={`gap-${gap.key}`}
@@ -176,7 +166,10 @@ export function Settings({ flush }: Props) {
               disabled={draft.gaps.length >= MAX_STEPS}
               onClick={() =>
                 change({
-                  gaps: [...draft.gaps, step(draft.gaps.at(-1)?.days ?? "1")],
+                  gaps: [
+                    ...draft.gaps,
+                    step(draft.gaps.at(-1)?.days ?? "1", true),
+                  ],
                 })
               }
             >
@@ -198,13 +191,6 @@ export function Settings({ flush }: Props) {
               </label>
             ))}
           </fieldset>
-          {problem && <Problem message={problem} />}
-          <p className="hint" role="status">
-            {saved && "Saved"}
-          </p>
-          <button type="submit" className="primary" disabled={saving}>
-            Save
-          </button>
           <button
             type="button"
             className="secondary"
@@ -213,6 +199,24 @@ export function Settings({ flush }: Props) {
           >
             Reset to defaults
           </button>
+          <div className="savebar">
+            {problem && <Problem message={problem} />}
+            <p className="saved" role="status">
+              {saved && (
+                <>
+                  <Mark right />
+                  Saved
+                </>
+              )}
+            </p>
+            <button
+              type="submit"
+              className="primary"
+              disabled={saving || !changed}
+            >
+              Save
+            </button>
+          </div>
         </form>
       )}
     </div>

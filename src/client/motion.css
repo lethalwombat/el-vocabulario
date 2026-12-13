@@ -98,6 +98,16 @@
     animation-delay: calc(min(var(--i), 8) * 60ms + 120ms);
   }
 
+  .spinner {
+    animation: spin 700ms linear infinite;
+  }
+  .words,
+  .words details[open] > :not(summary),
+  .saved .mark,
+  .setting.added {
+    animation: fade 220ms;
+  }
+
   .note {
     animation: from-below 240ms var(--ease-out) backwards;
   }
@@ -140,6 +150,11 @@
   to {
     opacity: 0;
     transform: rotate(calc(var(--i) * 30deg)) translateY(-98px) scale(0.4);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes from-right {
