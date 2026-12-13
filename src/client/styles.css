@@ -80,6 +80,13 @@ p {
 .spacer {
   flex: 1;
 }
+/* A wrapper that leaves the layout to its parent, unless it is hidden. */
+.kept {
+  display: contents;
+}
+.kept[hidden] {
+  display: none;
+}
 
 button,
 input {

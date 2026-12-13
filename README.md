@@ -24,6 +24,10 @@ The word list is not in the repository. It is a JSON array of entries with
 `rank`, `word`, `pos`, `definition`, `example_es` and `example_en`. Importing
 again updates words and keeps your progress.
 
+To ask for a password, set `APP_PASSWORD`. It is optional in development and
+required, with at least 12 characters, when `NODE_ENV=production` as in the
+container image.
+
 | Command      | What it does                              |
 | ------------ | ----------------------------------------- |
 | `pnpm check` | Lint, typecheck and tests                 |

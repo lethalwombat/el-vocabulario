@@ -52,7 +52,8 @@ TypeScript: React + Vite client, Hono on Node server, SQLite.
   `docs/specs/` and agree it before implementing.
 - This repository is public. No secrets, and no personal data, in commits.
 
-## Before deploying
+## Access
 
-The app has no authentication yet. It must not be exposed publicly until the
-password login in `docs/architecture.md` exists.
+The app is deployed publicly behind one password (`server/auth.ts`). Register
+new `/api` routes below the guard in `app.ts`; only health, login and logout are
+public.

@@ -9,6 +9,7 @@ services:
     build: .
     depends_on: [azurite]
     environment:
+      APP_PASSWORD: smoke-test-only-password
       LITESTREAM_AZURE_ACCOUNT_NAME: devstoreaccount1
       LITESTREAM_AZURE_ACCOUNT_KEY: ${SMOKE_ACCOUNT_KEY:-Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==}
       LITESTREAM_AZURE_CONTAINER: litestream

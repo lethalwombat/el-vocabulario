@@ -1,6 +1,6 @@
 # Spec: password login
 
-**Status:** draft
+**Status:** agreed
 
 ## Goal
 

@@ -12,6 +12,7 @@ import { Mark } from "./Mark.tsx";
 import { isDoubleTap } from "./motion.ts";
 import { Progress } from "./Progress.tsx";
 import { isFirstTry, type Run, retriesLeft } from "./run.ts";
+import { isSignedOut } from "./signin.ts";
 import { Leave, TopBar } from "./TopBar.tsx";
 
 const KEYS = ["á", "é", "í", "ó", "ú", "ñ", "ü"];
@@ -80,6 +81,8 @@ export function Quiz({ run, onAnswer, onNext }: Props) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      // A digit typed into the password must not answer the hidden question.
+      if (isSignedOut()) return;
       const option = question.options[Number(event.key) - 1];
       if (option !== undefined) pick(option);
     }

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Context, Hono } from "hono";
+import { type AuthOptions, createAuth } from "./auth.ts";
 import { listWords, setHidden } from "./list.ts";
 import {
   buildSession,
@@ -42,13 +43,24 @@ const bad = (c: Context, error: string) => c.json({ error }, 400);
 const isJson = (c: Context) =>
   c.req.header("content-type")?.startsWith("application/json");
 
-export function createApp(db: DatabaseSync) {
+/** Without `auth` there is no login, as in development. */
+export function createApp(db: DatabaseSync, auth?: AuthOptions) {
   const app = new Hono();
 
   app.get("/api/health", (c) => {
     db.prepare("SELECT 1").get();
     return c.json({ status: "ok" });
   });
+
+  // Routes registered above are public; those below need a signed-in browser.
+  if (auth) {
+    const { routes, guard } = createAuth(auth);
+    app.route("/", routes);
+    app.use("/api/*", guard);
+  } else {
+    app.post("/api/login", (c) => c.body(null, 204));
+    app.post("/api/logout", (c) => c.body(null, 204));
+  }
 
   app.get("/api/summary", (c) => {
     const today = c.req.query("today");

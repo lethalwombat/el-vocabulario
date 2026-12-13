@@ -7,6 +7,7 @@ import type {
   WordClass,
   WordsPage,
 } from "../server/types.ts";
+import { requireSignIn } from "./signin.ts";
 
 /** The learner's own date, which review days are counted in. */
 export function today(now = new Date()): string {
@@ -14,10 +15,40 @@ export function today(now = new Date()): string {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+/**
+ * A request refused for want of a sign-in is sent again after one, so that
+ * whatever made it carries on where it was.
+ */
 async function request(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
+  let res = await fetch(url, init);
+  while (res.status === 401) {
+    await requireSignIn();
+    res = await fetch(url, init);
+  }
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res;
+}
+
+export async function login(
+  password: string,
+): Promise<"ok" | "wrong" | "blocked"> {
+  // Not through `request`: here a 401 means the password is wrong.
+  const res = await fetch("/api/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (res.ok) return "ok";
+  if (res.status === 401) return "wrong";
+  if (res.status === 429) return "blocked";
+  throw new Error(`/api/login: ${res.status}`);
+}
+
+export async function logout(): Promise<void> {
+  await request("/api/logout", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+  });
 }
 
 export async function fetchSummary(): Promise<Summary> {
