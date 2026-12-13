@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { WORD_CLASSES } from "../server/rules.ts";
 import type {
   StatusFilter,
@@ -8,7 +9,9 @@ import type {
 } from "../server/types.ts";
 import { fetchWords, setHidden } from "./api.ts";
 import { formatDay, percent } from "./format.ts";
+import { settled } from "./motion.ts";
 import { Problem } from "./Problem.tsx";
+import { Reveal } from "./Reveal.tsx";
 import { PageBar } from "./TopBar.tsx";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -45,6 +48,10 @@ type WordProps = {
 function Word({ word, onMoved }: WordProps) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+  const details = useId();
   const hide = word.status !== "hidden";
 
   async function move() {
@@ -52,6 +59,12 @@ function Word({ word, onMoved }: WordProps) {
     setFailed(false);
     try {
       await setHidden(word.id, hide);
+      // Folds away first, unless the list has been replaced meanwhile.
+      const element = row.current;
+      if (element) {
+        flushSync(() => setLeaving(true));
+        await settled(element);
+      }
       onMoved(word.id);
     } catch {
       setFailed(true);
@@ -60,9 +73,15 @@ function Word({ word, onMoved }: WordProps) {
   }
 
   return (
-    <li>
-      <details>
-        <summary>
+    <li ref={row} className={leaving ? "fold shut" : "fold"} inert={leaving}>
+      <div>
+        <button
+          type="button"
+          className="head"
+          aria-expanded={open}
+          aria-controls={details}
+          onClick={() => setOpen(!open)}
+        >
           <span className="hint">{word.id}</span>
           <span>
             <span lang="es">{word.spanish}</span>
@@ -72,44 +91,50 @@ function Word({ word, onMoved }: WordProps) {
             <span className="hint">{NAMES[word.status]}</span>
             <span className="turn" aria-hidden="true" />
           </span>
-        </summary>
-        <div className="example">
-          <p lang="es">{word.exampleEs}</p>
-          <p className="hint">{word.exampleEn}</p>
+        </button>
+        <div id={details} className={open ? "fold" : "fold shut"}>
+          <div>
+            <div className="example">
+              <p lang="es">{word.exampleEs}</p>
+              <p className="hint">{word.exampleEn}</p>
+            </div>
+            <dl>
+              <dt>Level</dt>
+              <dd>{word.level}</dd>
+              <dt>Part of speech</dt>
+              <dd>{word.pos}</dd>
+              <dt>Next review</dt>
+              <dd>{formatDay(word.dueOn)}</dd>
+              <dt>Correct in a row</dt>
+              <dd>{word.streak ?? "–"}</dd>
+              <dt>Attempts</dt>
+              <dd>{word.attempts || "–"}</dd>
+              <dt>Correct</dt>
+              <dd>{percent(word.correct, word.attempts)}</dd>
+              <dt>Last answered</dt>
+              <dd>{formatDay(word.lastAnswered)}</dd>
+            </dl>
+            <div className="actions">
+              <Reveal>
+                {failed && (
+                  <Problem
+                    message={`Couldn’t ${hide ? "hide" : "unhide"} the word.`}
+                  />
+                )}
+              </Reveal>
+              <button
+                type="button"
+                className="secondary"
+                disabled={saving}
+                aria-busy={saving}
+                onClick={move}
+              >
+                {hide ? "Hide" : "Unhide"}
+              </button>
+            </div>
+          </div>
         </div>
-        <dl>
-          <dt>Level</dt>
-          <dd>{word.level}</dd>
-          <dt>Part of speech</dt>
-          <dd>{word.pos}</dd>
-          <dt>Next review</dt>
-          <dd>{formatDay(word.dueOn)}</dd>
-          <dt>Correct in a row</dt>
-          <dd>{word.streak ?? "–"}</dd>
-          <dt>Attempts</dt>
-          <dd>{word.attempts || "–"}</dd>
-          <dt>Correct</dt>
-          <dd>{percent(word.correct, word.attempts)}</dd>
-          <dt>Last answered</dt>
-          <dd>{formatDay(word.lastAnswered)}</dd>
-        </dl>
-        <div className="actions">
-          {failed && (
-            <Problem
-              message={`Couldn’t ${hide ? "hide" : "unhide"} the word.`}
-            />
-          )}
-          <button
-            type="button"
-            className="secondary"
-            disabled={saving}
-            aria-busy={saving}
-            onClick={move}
-          >
-            {hide ? "Hide" : "Unhide"}
-          </button>
-        </div>
-      </details>
+      </div>
     </li>
   );
 }
@@ -174,9 +199,12 @@ export function Words({ flush }: Props) {
     setLoading(false);
   }
 
-  // A list for other filters must not stay on screen.
   const current = page?.filters === filters ? page : undefined;
   const shown = current?.words.length ?? 0;
+  // While new filters load, the previous list stays, dimmed. Not if that fails:
+  // a list for other filters would then pass for this one.
+  const list = failed ? current : page;
+  const stale = list !== undefined && list !== current;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: load reads exactly these filters
   useEffect(() => {
@@ -262,22 +290,23 @@ export function Words({ flush }: Props) {
         onChange={(e) => setSearch(e.target.value)}
       />
       <p className="hint tally" role="status">
-        {!loading && !failed && current
-          ? current.total
-            ? `${shown.toLocaleString("en")} of ${current.total.toLocaleString("en")} words`
+        {list
+          ? list.total
+            ? `${list.words.length.toLocaleString("en")} of ${list.total.toLocaleString("en")} words`
             : "No words match"
           : "\u00a0"}
       </p>
-      {/* A new list for each filter, which fades it in. */}
+      {/* A new list for each filter, which closes its rows and fades it in. */}
       <ul
-        key={current ? filters : "loading"}
+        key={list ? list.filters : "loading"}
         className="words"
+        data-stale={stale || undefined}
         aria-busy={loading}
       >
-        {current?.words.map((word) => (
+        {list?.words.map((word) => (
           <Word key={word.id} word={word} onMoved={remove} />
         ))}
-        {!current &&
+        {!list &&
           !failed &&
           PLACEHOLDERS.map((n) => (
             <li key={n} className="row-ph" aria-hidden="true">
@@ -285,13 +314,15 @@ export function Words({ flush }: Props) {
             </li>
           ))}
       </ul>
-      {failed && (
-        <Problem
-          message="Couldn’t load the words."
-          onRetry={() => void load(shown)}
-        />
-      )}
-      {!failed && current && shown < current.total && (
+      <Reveal>
+        {failed && (
+          <Problem
+            message="Couldn’t load the words."
+            onRetry={() => void load(shown)}
+          />
+        )}
+      </Reveal>
+      {!failed && list && list.words.length < list.total && (
         <button
           type="button"
           className="secondary"

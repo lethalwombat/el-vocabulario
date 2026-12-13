@@ -1,8 +1,12 @@
 /*
- * All movement. Only position, scale, opacity and icon strokes move, and
- * nothing here delays a tap.
+ * All movement. Only position, scale, opacity, icon strokes and the height of
+ * what folds move, and nothing here delays a tap.
  */
 :root {
+  /* A control shrinking under a finger. */
+  --press: 100ms;
+  /* Everything else: screens, folding, fades and colours. */
+  --move: 240ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
 }
@@ -12,16 +16,22 @@
     opacity: 0;
   }
 }
+/* For what replaces something else, so that there is no blank frame. */
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   button,
   a {
     transition:
-      transform 100ms var(--ease-out),
-      background-color 200ms,
-      border-color 200ms,
-      color 200ms,
-      opacity 200ms;
+      transform var(--press) var(--ease-out),
+      background-color var(--move),
+      border-color var(--move),
+      color var(--move),
+      opacity var(--move);
   }
   button:active:not(:disabled),
   a:active {
@@ -29,32 +39,32 @@
   }
 
   [data-enter="forward"] .screen {
-    animation: from-right 260ms var(--ease-out) backwards;
+    animation: from-right var(--move) var(--ease-out) backwards;
   }
   [data-enter="back"] .screen {
-    animation: from-left 260ms var(--ease-out) backwards;
+    animation: from-left var(--move) var(--ease-out) backwards;
   }
   [data-enter="up"] .screen:not(.summary),
   [data-enter="up"] .summary > :not(.topbar) {
-    animation: from-below 320ms var(--ease-out) backwards;
+    animation: from-below var(--move) var(--ease-out) backwards;
   }
   /* The progress bar stays put between questions. */
   [data-enter="next"] .screen > :not(.topbar, .example) {
-    animation: from-right 240ms var(--ease-out) backwards;
+    animation: from-right var(--move) var(--ease-out) backwards;
   }
   .turn,
   input[role="switch"],
   input[role="switch"]::before {
     transition:
-      transform 200ms var(--ease-out),
-      translate 200ms var(--ease-out),
-      background-color 200ms;
+      transform var(--move) var(--ease-out),
+      translate var(--move) var(--ease-out),
+      background-color var(--move);
   }
   .topbar .hint {
-    animation: fade 240ms;
+    animation: fade var(--move);
   }
   .seg::after {
-    transition: transform 320ms var(--ease-out);
+    transition: transform var(--move) var(--ease-out);
   }
 
   .was-right .option.right {
@@ -78,13 +88,13 @@
   }
 
   .combo.new {
-    animation: fade 240ms;
+    animation: fade var(--move);
   }
   .combo.pulse {
     animation: pulse 400ms var(--spring);
   }
   .combo.gone {
-    animation: fade-out 320ms;
+    animation: fade-out var(--move);
   }
 
   .score .fill {
@@ -95,39 +105,70 @@
   }
   /* One after another. */
   .missed li {
-    animation: from-below 240ms var(--ease-out) backwards;
+    animation: from-below var(--move) var(--ease-out) backwards;
     animation-delay: calc(min(var(--i), 8) * 60ms + 120ms);
   }
 
   .spinner {
     animation: spin 700ms linear infinite;
   }
-  .words,
-  .words details[open] > :not(summary),
-  .saved .mark,
-  .setting.added {
-    animation: fade 220ms;
+  .fold {
+    transition:
+      grid-template-rows var(--move) var(--ease-out),
+      margin var(--move) var(--ease-out),
+      border-color var(--move),
+      opacity var(--move),
+      visibility var(--move);
+  }
+  .fold.appear {
+    animation: unfold var(--move) var(--ease-out);
+  }
+  .words > li {
+    animation: arrive var(--move);
+  }
+  .words {
+    transition: opacity var(--move);
+  }
+  /* Late, so that a quick reply doesn't make the list flicker. */
+  .words[data-stale] {
+    transition-delay: 150ms;
+  }
+  .saved:not(:empty),
+  .stats small,
+  .prompt > :is(.headline, .headline + .hint),
+  .settings {
+    animation: arrive var(--move);
   }
 
   .note {
-    animation: from-below 240ms var(--ease-out) backwards;
+    animation: from-below var(--move) var(--ease-out) backwards;
   }
   .example {
-    animation: from-below 260ms var(--ease-out) 120ms backwards;
+    animation: from-below var(--move) var(--ease-out) 120ms backwards;
   }
   .options:is(.was-right, .was-wrong) ~ .primary {
-    animation: fade 200ms;
+    animation: fade var(--move);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .screen,
   .note,
-  .example {
+  .example,
+  .fold.appear,
+  .words > li,
+  .settings {
     animation: fade 150ms;
   }
 }
 
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    margin-top: calc(-1 * var(--gap, 0px));
+    opacity: 0;
+  }
+}
 @keyframes fade-out {
   from {
     opacity: 1;

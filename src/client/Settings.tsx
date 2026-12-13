@@ -1,10 +1,13 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { DEFAULT_SETTINGS, MAX_STEPS, settingsError } from "../server/rules.ts";
 import type { Settings as Values } from "../server/types.ts";
 import { fetchSettings, saveSettings } from "./api.ts";
 import { type Draft, fromDraft, hasChanges, step, toDraft } from "./draft.ts";
 import { Mark } from "./Mark.tsx";
+import { settled } from "./motion.ts";
 import { Problem } from "./Problem.tsx";
+import { Reveal } from "./Reveal.tsx";
 import { PageBar } from "./TopBar.tsx";
 
 type Threshold = "learnedAfter" | "typedAfter" | "reverseAfter";
@@ -44,6 +47,8 @@ export function Settings({ flush }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState("");
+  /** Steps that are folding away. */
+  const [leaving, setLeaving] = useState<number[]>([]);
 
   const load = useCallback(() => {
     setFailed(false);
@@ -61,6 +66,19 @@ export function Settings({ flush }: Props) {
   function change(next: Partial<Draft>) {
     if (!draft) return;
     setDraft({ ...draft, ...next });
+    setSaved(false);
+    setProblem("");
+  }
+
+  async function remove(key: number, row: Element | null) {
+    flushSync(() => setLeaving((old) => [...old, key]));
+    if (row) await settled(row);
+    // From the latest draft, which may have changed while the row folded.
+    setDraft(
+      (old) =>
+        old && { ...old, gaps: old.gaps.filter((gap) => gap.key !== key) },
+    );
+    setLeaving((old) => old.filter((other) => other !== key));
     setSaved(false);
     setProblem("");
   }
@@ -85,14 +103,17 @@ export function Settings({ flush }: Props) {
     setSaving(false);
   }
 
+  const staying = draft?.gaps.filter((gap) => !leaving.includes(gap.key));
   const changed = draft && stored ? hasChanges(draft, stored) : false;
 
   return (
     <div className="screen">
       <PageBar title="Settings" />
-      {failed && (
-        <Problem message="Couldn’t load the settings." onRetry={load} />
-      )}
+      <Reveal>
+        {failed && (
+          <Problem message="Couldn’t load the settings." onRetry={load} />
+        )}
+      </Reveal>
       {!failed && !draft && (
         <div className="settings-ph" aria-busy="true">
           {PLACEHOLDERS.map((n) => (
@@ -127,37 +148,46 @@ export function Settings({ flush }: Props) {
             {draft.gaps.map((gap, i) => (
               <div
                 key={gap.key}
-                className={gap.added ? "setting added" : "setting"}
+                className={
+                  leaving.includes(gap.key)
+                    ? "fold shut"
+                    : gap.added
+                      ? "fold appear"
+                      : "fold"
+                }
+                inert={leaving.includes(gap.key)}
               >
-                <label htmlFor={`gap-${gap.key}`}>Step {i + 1}, days</label>
-                <input
-                  id={`gap-${gap.key}`}
-                  className="control number"
-                  inputMode="numeric"
-                  value={gap.days}
-                  onChange={(e) =>
-                    change({
-                      gaps: draft.gaps.map((other) =>
-                        other.key === gap.key
-                          ? { ...other, days: digits(e.target.value) }
-                          : other,
-                      ),
-                    })
-                  }
-                />
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-label={`Remove step ${i + 1}`}
-                  disabled={draft.gaps.length === 1}
-                  onClick={() =>
-                    change({
-                      gaps: draft.gaps.filter((other) => other.key !== gap.key),
-                    })
-                  }
-                >
-                  Remove
-                </button>
+                <div>
+                  <div className="setting">
+                    <label htmlFor={`gap-${gap.key}`}>Step {i + 1}, days</label>
+                    <input
+                      id={`gap-${gap.key}`}
+                      className="control number"
+                      inputMode="numeric"
+                      value={gap.days}
+                      onChange={(e) =>
+                        change({
+                          gaps: draft.gaps.map((other) =>
+                            other.key === gap.key
+                              ? { ...other, days: digits(e.target.value) }
+                              : other,
+                          ),
+                        })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-label={`Remove step ${i + 1}`}
+                      disabled={staying?.length === 1}
+                      onClick={(e) =>
+                        void remove(gap.key, e.currentTarget.closest(".fold"))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
               </div>
             ))}
             <button
@@ -200,7 +230,7 @@ export function Settings({ flush }: Props) {
             Reset to defaults
           </button>
           <div className="savebar">
-            {problem && <Problem message={problem} />}
+            <Reveal>{problem && <Problem message={problem} />}</Reveal>
             <p className="saved" role="status">
               {saved && (
                 <>
