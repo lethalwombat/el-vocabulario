@@ -35,7 +35,7 @@ let lastSummary: Summary | undefined;
 type Props = {
   prefs: Prefs;
   /** Sends unsaved answers, so that the figures include them. */
-  flush: () => Promise<void>;
+  flush: () => Promise<unknown>;
   onChange: (prefs: Prefs) => void;
   onStart: () => void;
   starting: boolean;

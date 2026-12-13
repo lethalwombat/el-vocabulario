@@ -44,8 +44,11 @@ const PLACEHOLDERS = [1, 2, 3, 4, 5, 6, 7];
 const digits = (text: string) => text.replace(/\D/g, "").slice(0, 3);
 
 type Props = {
-  /** Sends unsaved answers, so that they are scheduled by the old rules. */
-  flush: () => Promise<void>;
+  /**
+   * Sends unsaved answers, so that they are scheduled by the old rules.
+   * Resolves to false if any are still unsaved.
+   */
+  flush: () => Promise<boolean>;
 };
 
 export function Settings({ flush }: Props) {
@@ -117,8 +120,14 @@ export function Settings({ flush }: Props) {
   async function signOut() {
     setProblem("");
     try {
-      // While there is still a sign-in to save them with.
-      await flush();
+      // While there is still a sign-in to save them with. They are only in
+      // memory, so stay signed in until they are saved.
+      if (!(await flush())) {
+        setProblem(
+          "Some answers aren’t saved yet, so you’re still signed in. Check your connection and try again.",
+        );
+        return;
+      }
       await logout();
       void requireSignIn();
     } catch {
