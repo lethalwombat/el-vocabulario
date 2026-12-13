@@ -47,6 +47,11 @@ export type Summary = {
   attempts: number;
   correct: number;
   learned: number;
+  /** Days in a row with a finished session. */
+  dayStreak: number;
+  practisedToday: boolean;
+  /** Milliseconds since 1970, or `null` if no time has been kept yet. */
+  lastPracticeAt: number | null;
 };
 
 export type WordStatus = "new" | "learning" | "learned" | "skipped";

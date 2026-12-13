@@ -147,7 +147,8 @@ button.leave {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three figures in the first row, two in the second. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin: -8px 0 0;
 }
@@ -155,6 +156,7 @@ button.leave {
   background: #d9d7f4;
 }
 .stats div {
+  grid-column: span 2;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
@@ -171,6 +173,19 @@ button.leave {
   color: var(--indigo-dark);
   font-size: 22px;
   font-weight: 600;
+}
+.stats div.half {
+  grid-column: span 3;
+}
+.stats small {
+  margin-left: 8px;
+  color: #7a4a05;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* So that the digits don't shift as they tick. */
+.stats .clock {
+  font-variant-numeric: tabular-nums;
 }
 .word {
   font-family: var(--word);
@@ -793,7 +808,9 @@ input[role="switch"]:disabled {
     width: 128px;
     height: 128px;
   }
+  /* One line is enough here, and the figures need the room. */
   h1.word.headline {
+    min-height: 1.15em;
     font-size: 32px;
   }
   .stats div {

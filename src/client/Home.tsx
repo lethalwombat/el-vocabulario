@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Mode, Summary } from "../server/types.ts";
 import { fetchSummary } from "./api.ts";
+import { Elapsed } from "./Elapsed.tsx";
 import { Figure } from "./Figure.tsx";
 import { Problem } from "./Problem.tsx";
 import { MAX_COUNT, PRESETS, type Prefs } from "./prefs.ts";
@@ -68,6 +69,14 @@ export function Home({
   }, [flush]);
 
   useEffect(load, [load]);
+  // A page left open overnight would otherwise still say today is done.
+  useEffect(() => {
+    const reload = () => {
+      if (!document.hidden) load();
+    };
+    document.addEventListener("visibilitychange", reload);
+    return () => document.removeEventListener("visibilitychange", reload);
+  }, [load]);
 
   // What stands in for a figure or a line that has not arrived.
   const waiting = !summary && !failed;
@@ -119,6 +128,27 @@ export function Home({
         <div>
           <dt>Words learned</dt>
           <dd>{figure(summary?.learned)}</dd>
+        </div>
+        <div className="half">
+          <dt>Day streak</dt>
+          <dd>
+            {figure(summary?.dayStreak)}
+            {summary && summary.dayStreak > 0 && !summary.practisedToday && (
+              <small>Not done today</small>
+            )}
+          </dd>
+        </div>
+        <div className="half">
+          <dt>Since last practice</dt>
+          <dd className="clock">
+            {summary?.lastPracticeAt ? (
+              <Elapsed since={summary.lastPracticeAt} />
+            ) : waiting ? (
+              <span className="ph" />
+            ) : (
+              "–"
+            )}
+          </dd>
         </div>
       </dl>
       <div className="prompt">

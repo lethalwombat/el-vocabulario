@@ -1,6 +1,6 @@
 # Spec: day streak and time since practice
 
-**Status:** proposed
+**Status:** agreed
 
 ## Goal
 

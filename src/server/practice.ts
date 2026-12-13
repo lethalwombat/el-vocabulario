@@ -24,8 +24,38 @@ export function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Days in a row with a finished session, up to today. Today not being done yet
+ * doesn't break it.
+ */
+function dayStreak(db: DatabaseSync, today: string) {
+  const days = db
+    .prepare(`
+      SELECT DISTINCT finished_on AS day FROM sessions
+      WHERE finished_on <= ? ORDER BY finished_on DESC`)
+    .all(today)
+    .map((row) => row.day as string);
+  const practisedToday = days[0] === today;
+  let expected = practisedToday ? today : addDays(today, -1);
+  let length = 0;
+  while (days[length] === expected) {
+    length++;
+    expected = addDays(expected, -1);
+  }
+  return { dayStreak: length, practisedToday };
+}
+
+export function recordSession(
+  db: DatabaseSync,
+  session: { at: number; today: string },
+): void {
+  db.prepare(
+    "INSERT OR IGNORE INTO sessions (finished_at, finished_on) VALUES (?, ?)",
+  ).run(session.at, session.today);
+}
+
 export function summary(db: DatabaseSync, today: string): Summary {
-  return db
+  const totals = db
     .prepare(`
       SELECT
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
@@ -34,8 +64,15 @@ export function summary(db: DatabaseSync, today: string): Summary {
         (SELECT count(*) FROM attempts) AS attempts,
         (SELECT count(*) FROM attempts WHERE correct = 1) AS correct,
         (SELECT count(*) FROM progress JOIN words ON words.id = word_id
-          WHERE streak >= ? AND skipped = 0) AS learned`)
-    .get(today, loadSettings(db).learnedAfter) as Summary;
+          WHERE streak >= ? AND skipped = 0) AS learned,
+        (SELECT max(at) FROM (
+          SELECT answered_at AS at FROM attempts
+          UNION ALL SELECT finished_at FROM sessions)) AS lastPracticeAt`)
+    .get(today, loadSettings(db).learnedAfter) as Omit<
+    Summary,
+    "dayStreak" | "practisedToday"
+  >;
+  return { ...totals, ...dayStreak(db, today) };
 }
 
 /** Due reviews first, then new words from the chosen levels by frequency. */
@@ -184,9 +221,9 @@ export function buildSession(
  */
 export function recordAnswer(
   db: DatabaseSync,
-  answer: { wordId: number; correct: boolean; today: string },
+  answer: { wordId: number; correct: boolean; today: string; at?: number },
 ): boolean {
-  const { wordId, correct, today } = answer;
+  const { wordId, correct, today, at } = answer;
   if (!db.prepare("SELECT 1 FROM words WHERE id = ?").get(wordId)) return false;
 
   const previous = db
@@ -202,8 +239,8 @@ export function recordAnswer(
   db.exec("BEGIN IMMEDIATE");
   try {
     db.prepare(`
-      INSERT INTO attempts (word_id, correct, answered_on)
-      VALUES (?, ?, ?)`).run(wordId, correct ? 1 : 0, today);
+      INSERT INTO attempts (word_id, correct, answered_on, answered_at)
+      VALUES (?, ?, ?, ?)`).run(wordId, correct ? 1 : 0, today, at ?? null);
     db.prepare(`
       INSERT INTO progress (word_id, streak, due_on) VALUES (?, ?, ?)
       ON CONFLICT (word_id) DO UPDATE SET
