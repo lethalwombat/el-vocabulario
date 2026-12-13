@@ -161,6 +161,7 @@ function toQuestion(
         ),
     expected: answerOf(row),
     synonyms: typed ? synonymsOf(db, row) : [],
+    streak: row.streak,
   };
 }
 

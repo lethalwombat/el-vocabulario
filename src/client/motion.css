@@ -76,6 +76,28 @@
     animation-delay: 300ms;
   }
 
+  .combo.new {
+    animation: fade 240ms;
+  }
+  .combo.pulse {
+    animation: pulse 400ms var(--spring);
+  }
+  .combo.gone {
+    animation: fade-out 320ms;
+  }
+
+  .score .fill {
+    animation: fill 900ms var(--ease-out) backwards;
+  }
+  .score .dot {
+    animation: burst 500ms var(--ease-out) 650ms;
+  }
+  /* One after another. */
+  .missed li {
+    animation: from-below 240ms var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i), 8) * 60ms + 120ms);
+  }
+
   .note {
     animation: from-below 240ms var(--ease-out) backwards;
   }
@@ -95,6 +117,31 @@
   }
 }
 
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes pulse {
+  40% {
+    transform: scale(1.2);
+  }
+}
+@keyframes fill {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(-66px);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(-98px) scale(0.4);
+  }
+}
 @keyframes from-right {
   from {
     opacity: 0;

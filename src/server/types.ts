@@ -20,6 +20,8 @@ export type Question = {
   /** Typed only: the expected word, then others with a shared meaning. */
   expected: Answer;
   synonyms: Answer[];
+  /** Correct answers in a row before this session. */
+  streak: number;
 };
 
 export type Settings = {
