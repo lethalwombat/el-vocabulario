@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { StatusFilter, WordItem, WordsPage } from "../server/types.ts";
-import { fetchWords } from "./api.ts";
+import { fetchWords, setHidden } from "./api.ts";
 import { formatDay, percent } from "./format.ts";
 import { Problem } from "./Problem.tsx";
 import { PageBar } from "./TopBar.tsx";
@@ -13,11 +13,34 @@ const STATUSES: [StatusFilter, string][] = [
   ["learned", "Learned"],
   ["due", "Due"],
   ["skipped", "Skipped"],
+  ["hidden", "Hidden"],
 ];
 const PLACEHOLDERS = [1, 2, 3, 4, 5, 6];
 const NAMES = Object.fromEntries(STATUSES) as Record<StatusFilter, string>;
 
-function Word({ word }: { word: WordItem }) {
+type WordProps = {
+  word: WordItem;
+  /** The word was hidden or unhidden, so it belongs to other lists now. */
+  onMoved: (id: number) => void;
+};
+
+function Word({ word, onMoved }: WordProps) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hide = word.status !== "hidden";
+
+  async function move() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await setHidden(word.id, hide);
+      onMoved(word.id);
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+
   return (
     <li>
       <details>
@@ -52,6 +75,22 @@ function Word({ word }: { word: WordItem }) {
           <dt>Last answered</dt>
           <dd>{formatDay(word.lastAnswered)}</dd>
         </dl>
+        <div className="actions">
+          {failed && (
+            <Problem
+              message={`Couldn’t ${hide ? "hide" : "unhide"} the word.`}
+            />
+          )}
+          <button
+            type="button"
+            className="secondary"
+            disabled={saving}
+            aria-busy={saving}
+            onClick={move}
+          >
+            {hide ? "Hide" : "Unhide"}
+          </button>
+        </div>
       </details>
     </li>
   );
@@ -79,6 +118,8 @@ export function Words({ flush }: Props) {
   const filters = JSON.stringify([status, level, search]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  /** Words hidden or unhidden so far, to reload the counts after each. */
+  const [moves, setMoves] = useState(0);
   /** Changes with the filters, so that late replies are dropped. */
   const latest = useRef(0);
 
@@ -124,11 +165,21 @@ export function Words({ flush }: Props) {
     return () => {
       latest.current++;
     };
-  }, [status, level, search]);
+  }, [status, level, search, moves]);
 
   useEffect(() => {
     kept.page = page;
   }, [page]);
+
+  function remove(id: number) {
+    // At once, so that a failed reload doesn't leave the word behind.
+    setPage((old) => {
+      if (!old?.words.some((word) => word.id === id)) return old;
+      const words = old.words.filter((word) => word.id !== id);
+      return { ...old, words, total: old.total - 1 };
+    });
+    setMoves((n) => n + 1);
+  }
 
   return (
     <div className="screen">
@@ -185,7 +236,7 @@ export function Words({ flush }: Props) {
         aria-busy={loading}
       >
         {current?.words.map((word) => (
-          <Word key={word.id} word={word} />
+          <Word key={word.id} word={word} onMoved={remove} />
         ))}
         {!current &&
           !failed &&

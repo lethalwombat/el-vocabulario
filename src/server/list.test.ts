@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { openDatabase } from "./db.ts";
-import { listWords, PAGE_SIZE } from "./list.ts";
+import { listWords, PAGE_SIZE, setHidden } from "./list.ts";
 import { recordAnswer } from "./practice.ts";
 import { importWords } from "./words.ts";
 
@@ -64,6 +64,7 @@ describe("listWords", () => {
       learned: 1,
       due: 1,
       skipped: 1,
+      hidden: 0,
     });
   });
 
@@ -158,5 +159,88 @@ describe("GET /api/words", () => {
     `today=${today}&offset=-1`,
   ])("rejects %s", async (query) => {
     expect((await get(query)).status).toBe(400);
+  });
+});
+
+describe("hidden words", () => {
+  const all = { today, level: null, search: "", offset: 0 } as const;
+
+  it("lists them only under the hidden filter", () => {
+    const db = loaded();
+    setHidden(db, 3, true);
+
+    const page = listWords(db, { ...all, status: "all" });
+    expect(ids(page)).toEqual([1, 2, 4, 501]);
+    expect(page.counts).toMatchObject({
+      all: 4,
+      learning: 0,
+      due: 0,
+      hidden: 1,
+    });
+    for (const status of ["learning", "due"] as const) {
+      expect(ids(listWords(db, { ...all, status }))).toEqual([]);
+    }
+    expect(listWords(db, { ...all, status: "hidden" }).words).toMatchObject([
+      { id: 3, status: "hidden", attempts: 1 },
+    ]);
+  });
+
+  it("restores a word as it was when unhidden", () => {
+    const db = loaded();
+    const before = listWords(db, { ...all, status: "all" });
+
+    for (const id of [1, 2, 3]) {
+      setHidden(db, id, true);
+      setHidden(db, id, true);
+    }
+    for (const id of [1, 2, 3]) setHidden(db, id, false);
+
+    expect(listWords(db, { ...all, status: "all" })).toEqual(before);
+  });
+});
+
+describe("PUT /api/words/:id/hidden", () => {
+  const put = (
+    id: string,
+    body: unknown,
+    db = loaded(),
+    type = "application/json",
+  ) =>
+    createApp(db).request(`/api/words/${id}/hidden`, {
+      method: "PUT",
+      headers: { "content-type": type },
+      body: JSON.stringify(body),
+    });
+
+  it("hides and unhides a word", async () => {
+    const db = loaded();
+    const hidden = () =>
+      listWords(db, {
+        today,
+        status: "hidden",
+        level: null,
+        search: "",
+        offset: 0,
+      }).total;
+
+    expect((await put("3", { hidden: true }, db)).status).toBe(204);
+    expect(hidden()).toBe(1);
+    expect((await put("3", { hidden: false }, db)).status).toBe(204);
+    expect(hidden()).toBe(0);
+  });
+
+  it.each([
+    ["999", { hidden: true }, 404],
+    ["casa", { hidden: true }, 400],
+    ["3", { hidden: "yes" }, 400],
+    ["3", null, 400],
+  ])("answers %s with %j by %i", async (id, body, status) => {
+    expect((await put(id, body)).status).toBe(status);
+  });
+
+  it("rejects a body that is not declared as JSON", async () => {
+    const res = await put("3", { hidden: true }, loaded(), "text/plain");
+
+    expect(res.status).toBe(400);
   });
 });

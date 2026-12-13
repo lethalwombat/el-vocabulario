@@ -1,6 +1,6 @@
 # Spec: hidden words
 
-**Status:** proposed
+**Status:** agreed
 
 ## Goal
 
