@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { loadSettings } from "./settings.ts";
 import type { Answer, Mode, Question, Settings, Summary } from "./types.ts";
-import { articleFor, displayWord, LEVEL_SIZE } from "./words.ts";
+import { articleFor, displayWord, LEVEL_SIZE, LEVELS } from "./words.ts";
 
 const CHOICES = 4;
 /** Wrong options are drawn from this many words of a similar rank. */
@@ -56,6 +56,17 @@ export function recordSession(
   ).run(session.at, session.today);
 }
 
+function levelWords(db: DatabaseSync): number[] {
+  // LEVEL_SIZE is written into the query: a bound number would not divide whole.
+  const rows = db
+    .prepare(`
+      SELECT (id - 1) / ${LEVEL_SIZE} + 1 AS level, count(*) AS words
+      FROM words WHERE skipped = 0 AND id ${NOT_HIDDEN} GROUP BY level`)
+    .all() as { level: number; words: number }[];
+  const counts = new Map(rows.map((row) => [row.level, row.words]));
+  return Array.from({ length: LEVELS }, (_, i) => counts.get(i + 1) ?? 0);
+}
+
 export function summary(db: DatabaseSync, today: string): Summary {
   const totals = db
     .prepare(`
@@ -76,9 +87,9 @@ export function summary(db: DatabaseSync, today: string): Summary {
           UNION ALL SELECT finished_at FROM sessions)) AS lastPracticeAt`)
     .get(today, loadSettings(db).learnedAfter) as Omit<
     Summary,
-    "dayStreak" | "practisedToday"
+    "dayStreak" | "practisedToday" | "levelWords"
   >;
-  return { ...totals, ...dayStreak(db, today) };
+  return { ...totals, levelWords: levelWords(db), ...dayStreak(db, today) };
 }
 
 /** Due reviews first, then new words from the chosen levels by frequency. */
